@@ -39,6 +39,8 @@ Thumbs.db
 .vscode/
 *.log
 nul
+Frontend/*.log
+Frontend/frontend.err.log*
 
 # Composer vendor junction note — real vendor is ignored
 C:/temp/barber-vendor/
