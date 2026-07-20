@@ -1,0 +1,44 @@
+---
+description: CoreProject stack, run commands, credentials, and API contract — always apply to save tokens
+alwaysApply: true
+---
+
+# CoreProject — quick context
+
+Barbershop booking: **Frontend** Next.js 16 + React 19; **Backend** Laravel (PHP 8.3) API + ReactPHP WebSocket. One instance per branch via `INSTANCE_BRANCH_ID` (`maarssen` | `dordrecht` | `breukelen`).
+
+## Run locally
+
+```bash
+# Backend HTTP
+cd Backend && php artisan serve --port=8000 --host=127.0.0.1
+# Backend WebSocket
+cd Backend && php artisan ws:serve
+# Frontend
+cd Frontend && npm run dev
+```
+
+- API: `http://127.0.0.1:8000` | WS: `ws://127.0.0.1:8010` | FE: `http://localhost:3000`
+- FE env: `API_INTERNAL_URL=http://127.0.0.1:8000`, `NEXT_PUBLIC_WS_URL=ws://127.0.0.1:8010`
+- Local DB often SQLite (`Backend/database/database.sqlite`); production target MySQL (`barber_admin`). Switch in `Backend/.env`.
+
+## Admin login (dashboard)
+
+- Usernames after provision: `admin`, `staff_{branch}` (e.g. `staff_maarssen`)
+- Passwords: set locally via `php artisan branch:provision-users` — never commit real passwords
+
+Provision: `php artisan branch:provision-users --branch=maarssen`
+
+## API contract (do not break FE)
+
+- Auth: `POST /auth/login` → `{access_token, token_type:"bearer", role}`; Bearer on admin routes; WS `?token=`
+- Roles: appointments = any auth user; CMS (`/admin/*` except appointments) = admin only
+- Paths: `/public/*`, `/admin/*`, `/gallery/public`, `/reviews/public`, `/settings/site`, `/static/{area}/{file}`, `/health`
+- Booking: max 3/slot, 30-min steps, branch schedule + closed days; confirm code `LUXE-…`
+- Vendor on Windows Arabic paths may live at `C:\temp\barber-vendor` (junction `Backend/vendor`)
+
+## Agent habits
+
+- Prefer small targeted edits; don’t re-explore whole Backend/Frontend when this rule covers it
+- Don’t commit unless asked; don’t rewrite deploy unless asked
+- Preserve exact HTTP/WS shapes — FE should need env-only changes

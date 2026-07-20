@@ -1,0 +1,381 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Arabic UI: used when `[locale]` sets dir=rtl */
+.font-arabic {
+  font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
+}
+
+@theme inline {
+  /* Design system colors */
+  --color-primary-dark: #0f0f0f;
+  --color-secondary-dark: #2b2b2b;
+  --color-gold: #c6a76a;
+  --color-gold-light: #d4b882;
+  --color-gold-dark: #a8894e;
+  --color-light: #f4f4f4;
+
+  /* shadcn tokens mapped to our palette */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-heading);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: #0f0f0f;
+  --foreground: #f4f4f4;
+  --card: #2b2b2b;
+  --card-foreground: #f4f4f4;
+  --popover: #1a1a1a;
+  --popover-foreground: #f4f4f4;
+  --primary: #c6a76a;
+  --primary-foreground: #0f0f0f;
+  --secondary: #2b2b2b;
+  --secondary-foreground: #f4f4f4;
+  --muted: #1f1f1f;
+  --muted-foreground: #a0a0a0;
+  --accent: #c6a76a;
+  --accent-foreground: #0f0f0f;
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: #333333;
+  --input: #2b2b2b;
+  --ring: #c6a76a;
+  --chart-1: #c6a76a;
+  --chart-2: #f4f4f4;
+  --chart-3: #a0a0a0;
+  --chart-4: #666666;
+  --chart-5: #333333;
+  --radius: 0.375rem;
+  --sidebar: #1a1a1a;
+  --sidebar-foreground: #f4f4f4;
+  --sidebar-primary: #c6a76a;
+  --sidebar-primary-foreground: #0f0f0f;
+  --sidebar-accent: #2b2b2b;
+  --sidebar-accent-foreground: #f4f4f4;
+  --sidebar-border: #333333;
+  --sidebar-ring: #c6a76a;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply scroll-smooth;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  body {
+    @apply bg-primary-dark text-light antialiased;
+    font-family: var(--font-sans), system-ui, sans-serif;
+  }
+
+  /* Text selection — brand gold highlight, high-contrast text */
+  ::selection {
+    background-color: #c6a76a;
+    color: #0f0f0f;
+  }
+
+  ::-moz-selection {
+    background-color: #c6a76a;
+    color: #0f0f0f;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading), Georgia, serif;
+    @apply tracking-tight;
+  }
+}
+
+@layer utilities {
+  .text-gold {
+    color: #c6a76a;
+  }
+
+  .bg-primary-dark {
+    background-color: #0f0f0f;
+  }
+
+  .bg-secondary-dark {
+    background-color: #2b2b2b;
+  }
+
+  .border-gold {
+    border-color: #c6a76a;
+  }
+
+  .gold-underline {
+    position: relative;
+    display: inline-block;
+  }
+
+  .gold-underline::after {
+    content: "";
+    position: absolute;
+    bottom: -8px;
+    left: 0;
+    width: 60px;
+    height: 2px;
+    background-color: #c6a76a;
+  }
+
+  .gold-underline-center::after {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .section-padding {
+    @apply py-20 md:py-28 lg:py-32;
+  }
+
+  .container-luxury {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Smooth image transitions */
+  .image-fade {
+    transition: opacity 0.5s ease-in-out;
+  }
+
+  /* Gold glow effect */
+  .gold-glow {
+    box-shadow: 0 0 20px rgba(198, 167, 106, 0.3);
+  }
+
+  .gold-glow:hover {
+    box-shadow: 0 0 30px rgba(198, 167, 106, 0.5);
+  }
+
+  /* Text gradient gold */
+  .text-gradient-gold {
+    background: linear-gradient(135deg, #c6a76a 0%, #d4b882 50%, #a8894e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Luxury card hover */
+  .card-luxury {
+    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .card-luxury:hover {
+    transform: translateY(-4px);
+    border-color: #c6a76a;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+  }
+
+  /* RTL support */
+  [dir="rtl"] .gold-underline::after {
+    left: auto;
+    right: 0;
+  }
+
+  [dir="rtl"] .gold-underline-center::after {
+    right: 50%;
+    left: auto;
+    transform: translateX(50%);
+  }
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #0f0f0f;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #c6a76a;
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #d4b882;
+  }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  @keyframes kenBurns {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.12); }
+  }
+
+  .animate-ken-burns {
+    animation: kenBurns 16s ease-in-out forwards;
+  }
+}
+
+/* ── Booking confirmation: metallic light-sweep border ──
+   Uses @property to animate a conic-gradient angle so
+   a subtle bright spot travels along the 1px border. */
+
+@property --sweep-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes border-light-sweep {
+  to { --sweep-angle: 360deg; }
+}
+
+@keyframes booking-next-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(197, 160, 89, 0); }
+  50%       { box-shadow: 0 0 22px 5px rgba(197, 160, 89, 0.45); }
+}
+
+.booking-cta-highlight,
+.booking-next-highlight {
+  animation: booking-next-glow 1.1s ease-in-out 2;
+  border-color: rgba(197, 160, 89, 0.9) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booking-cta-highlight,
+  .booking-next-highlight {
+    animation: none;
+  }
+}
+
+.booking-light-border {
+  --sweep-angle: 0deg;
+  position: relative;
+  padding: 1px;
+  animation: border-light-sweep 9s linear infinite;
+  background: conic-gradient(
+    from var(--sweep-angle),
+    /* base — muted gold, almost invisible */
+    rgba(198, 167, 106, 0.28) 0deg,
+    rgba(198, 167, 106, 0.28) 300deg,
+    /* reflection ramp — a narrow bright arc (~40°) */
+    rgba(198, 167, 106, 0.45) 320deg,
+    rgba(212, 184, 130, 0.65) 340deg,
+    rgba(222, 200, 155, 0.72) 350deg,
+    rgba(212, 184, 130, 0.65) 355deg,
+    rgba(198, 167, 106, 0.45) 358deg,
+    /* back to base */
+    rgba(198, 167, 106, 0.28) 360deg
+  );
+}
+
+.booking-light-border:hover {
+  background: conic-gradient(
+    from var(--sweep-angle),
+    rgba(198, 167, 106, 0.32) 0deg,
+    rgba(198, 167, 106, 0.32) 300deg,
+    rgba(198, 167, 106, 0.55) 320deg,
+    rgba(218, 196, 148, 0.78) 340deg,
+    rgba(232, 213, 168, 0.88) 350deg,
+    rgba(218, 196, 148, 0.78) 355deg,
+    rgba(198, 167, 106, 0.55) 358deg,
+    rgba(198, 167, 106, 0.32) 360deg
+  );
+}
+
+.booking-light-border > .booking-inner {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(
+    145deg,
+    rgba(198, 167, 106, 0.04) 0%,
+    rgba(15, 15, 15, 0.98) 35%,
+    rgba(10, 10, 10, 1) 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booking-light-border {
+    animation: none;
+    background: none;
+    border: 1px solid rgba(198, 167, 106, 0.3);
+    padding: 0;
+  }
+}
+
+/* ── Fullscreen menu ── */
+.menu-noise-texture {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  pointer-events: none;
+}
+
+.menu-book-glow {
+  box-shadow: 0 0 32px rgba(198, 167, 106, 0.25), 0 0 80px rgba(198, 167, 106, 0.08);
+}
+
+.menu-book-glow:hover {
+  box-shadow: 0 0 44px rgba(198, 167, 106, 0.38), 0 0 100px rgba(198, 167, 106, 0.12);
+}
+
+/* ── Admin Sidebar ───────────────────────────────────────── */
+@media (min-width: 1024px) {
+  .admin-sidebar-offset {
+    padding-left: 15rem; /* w-60 = 240px = 15rem */
+  }
+}
+
+/* Sidebar scrollbar — ultra-thin */
+.admin-nav-scroll::-webkit-scrollbar {
+  width: 3px;
+}
+.admin-nav-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.admin-nav-scroll::-webkit-scrollbar-thumb {
+  background: rgba(198, 167, 106, 0.15);
+  border-radius: 9999px;
+}
+.admin-nav-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(198, 167, 106, 0.3);
+}
