@@ -4,33 +4,28 @@ import {
   telHref,
   type BranchPhoneLine,
 } from "@/lib/branch-contact";
-import type { SiteSettings } from "@/lib/api/site-settings";
-import type { Branch, Dictionary } from "@/types";
+import type { Branch, PublicBranch, SiteText } from "@/types";
 
 type BranchPhoneLinesProps = {
-  branch: Branch;
-  siteSettings: SiteSettings | null | undefined;
-  dict: Dictionary;
+  branch: Branch | PublicBranch;
+  branchesCopy: SiteText["branches"];
   className?: string;
   iconClassName?: string;
   linkClassName?: string;
 };
 
-function lineLabel(line: BranchPhoneLine, dict: Dictionary): string {
-  return line.type === "landline"
-    ? dict.branches.landline
-    : dict.branches.phone;
+function lineLabel(line: BranchPhoneLine, branchesCopy: SiteText["branches"]): string {
+  return line.type === "landline" ? branchesCopy.landline : branchesCopy.phone;
 }
 
 export function BranchPhoneLines({
   branch,
-  siteSettings,
-  dict,
+  branchesCopy,
   className = "space-y-2",
   iconClassName = "w-3.5 h-3.5 text-gold flex-shrink-0",
   linkClassName = "hover:text-gold transition-colors duration-300",
 }: BranchPhoneLinesProps) {
-  const { lines } = resolveBranchContact(branch, siteSettings);
+  const { lines } = resolveBranchContact(branch);
   if (!lines.length) return null;
 
   if (lines.length === 1) {
@@ -54,7 +49,7 @@ export function BranchPhoneLines({
         >
           <Phone className={iconClassName} />
           <span className="text-light/40 text-[10px] uppercase tracking-wider">
-            {lineLabel(line, dict)}:
+            {lineLabel(line, branchesCopy)}:
           </span>
           <a href={telHref(line.number)} className={linkClassName}>
             {line.number}

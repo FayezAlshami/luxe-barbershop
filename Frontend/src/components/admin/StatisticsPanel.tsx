@@ -16,12 +16,11 @@ import {
 
 import { exportStatisticsPdf } from "@/lib/admin/statistics-pdf";
 import { AdminDatePicker } from "@/components/admin/AdminDatePicker";
-import { ADMIN_LAYOUT_RTL } from "@/lib/admin/layout-direction";
 import {
   fetchAdminAnalytics,
   type AnalyticsPayload,
 } from "@/lib/api/admin-analytics";
-import type { Dictionary } from "@/types";
+import type { SiteText } from "@/types";
 
 function isoRangeDaysBack(days: number): { from: string; to: string } {
   const to = new Date();
@@ -115,11 +114,10 @@ function SummaryCard({
 }
 
 type StatisticsPanelProps = {
-  copy: Dictionary["admin"]["statistics"];
+  copy: SiteText["admin"]["statistics"];
 };
 
 export function StatisticsPanel({ copy }: StatisticsPanelProps) {
-  const rtl = ADMIN_LAYOUT_RTL;
   const chartRef = useRef<HTMLDivElement>(null);
   const initial = useMemo(() => isoRangeDaysBack(30), []);
   const [draftFrom, setDraftFrom] = useState(initial.from);
@@ -139,7 +137,7 @@ export function StatisticsPanel({ copy }: StatisticsPanelProps) {
       setError(
         res.status === 403
           ? `${copy.loadFailed} (403)`
-          : `${copy.loadFailed}${res.detail ? ` — ${res.detail}` : ""}`,
+          : `${copy.loadFailed}${res.detail ? `: ${res.detail}` : ""}`,
       );
       setData(null);
     } else {
@@ -228,7 +226,7 @@ export function StatisticsPanel({ copy }: StatisticsPanelProps) {
   };
 
   return (
-    <div className={rtl ? "text-end" : "text-start"}>
+    <div className="text-start">
       <header className="relative border-s-4 border-gold/55 ps-6">
         <h1 className="font-heading text-3xl font-bold tracking-tight text-light md:text-4xl">
           {copy.title}

@@ -3,11 +3,15 @@
 namespace App\Services;
 
 use App\Models\GalleryImage;
+use App\Support\ContentCacheInvalidator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
 class GalleryService
 {
+    public function __construct(
+        private readonly TenantContext $tenant,
+    ) {}
     private const ALLOWED = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
 
     private const MAX_BYTES = 15 * 1024 * 1024;
@@ -25,8 +29,9 @@ class GalleryService
     public function upload(UploadedFile $file, array $meta): GalleryImage
     {
         $filename = $this->store($file);
-        return GalleryImage::create([
+        $image = GalleryImage::create([
             'id' => (string) Str::uuid(),
+            'tenant_id' => $this->tenant->id(),
             'filename' => $filename,
             'alt' => $meta['alt'] ?? '',
             'width' => (int) ($meta['width'] ?? 800),
@@ -36,6 +41,9 @@ class GalleryService
             'object_fit' => $meta['object_fit'] ?? 'cover',
             'created_at' => now('UTC'),
         ]);
+        ContentCacheInvalidator::galleryChanged();
+
+        return $image;
     }
 
     public function replace(string $id, UploadedFile $file, array $meta): GalleryImage
@@ -50,6 +58,7 @@ class GalleryService
             'object_fit' => $meta['object_fit'] ?? null,
         ], fn ($v) => $v !== null));
         $image->save();
+        ContentCacheInvalidator::galleryChanged();
 
         return $image;
     }
@@ -58,6 +67,7 @@ class GalleryService
     {
         $image = GalleryImage::findOrFail($id);
         $image->update($data);
+        ContentCacheInvalidator::galleryChanged();
 
         return $image;
     }
@@ -67,6 +77,7 @@ class GalleryService
         $image = GalleryImage::findOrFail($id);
         \Storage::disk('gallery')->delete($image->filename);
         $image->delete();
+        ContentCacheInvalidator::galleryChanged();
     }
 
     private function store(UploadedFile $file): string

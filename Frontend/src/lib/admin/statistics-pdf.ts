@@ -121,7 +121,7 @@ export async function exportStatisticsPdf(opts: {
   const svcBody =
     a.services.length > 0
       ? a.services.map((s) => [s.label, String(s.bookings_count)])
-      : [["—", "0"]];
+      : [["N/A", "0"]];
 
   autoTable(doc, {
     startY: y,

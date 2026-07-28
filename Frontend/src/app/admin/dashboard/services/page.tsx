@@ -1,24 +1,14 @@
 import { RequireAdminOnly } from "@/components/admin/RequireAdminOnly";
 import { ServicesAdminPanel } from "@/components/admin/ServicesAdminPanel";
-import { getDictionary } from "@/lib/i18n/get-dictionary";
-import type { Locale } from "@/types";
+import { siteText } from "@/lib/site-text";
 
-export default async function AdminServicesPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale } = await params;
-  const valid = locale as Locale;
-  const dict = await getDictionary(valid);
-
+export default function AdminServicesPage() {
   return (
-    <RequireAdminOnly redirectingLabel={dict.admin.shell.verifying}>
+    <RequireAdminOnly redirectingLabel={siteText.admin.shell.verifying}>
       <ServicesAdminPanel
-        copy={dict.admin.servicesAdmin}
-        serviceCopy={dict.services}
-        shell={dict.admin.shell}
-        locale={valid}
+        copy={siteText.admin.servicesAdmin}
+        serviceCopy={siteText.services}
+        shell={siteText.admin.shell}
       />
     </RequireAdminOnly>
   );

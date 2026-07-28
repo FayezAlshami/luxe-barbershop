@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Noto_Sans_Arabic, Playfair_Display } from "next/font/google";
+import { Inter, Playfair_Display } from "next/font/google";
 import { SiteFaviconSync } from "@/components/layout/SiteFaviconSync";
 import {
   fetchPublicSiteSettings,
@@ -14,12 +14,6 @@ const inter = Inter({
   display: "swap",
 });
 
-const notoSansArabic = Noto_Sans_Arabic({
-  subsets: ["arabic"],
-  variable: "--font-arabic",
-  display: "swap",
-});
-
 const playfairDisplay = Playfair_Display({
   subsets: ["latin"],
   variable: "--font-heading",
@@ -31,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const brand = siteBrandWordmark(siteSettings);
 
   return {
-    title: `${brand} Barber — Premium Barbershop`,
+    title: `${brand} Barber | Premium Barbershop`,
     description:
       "Premium barbershop experience in the Netherlands. Expert barbers, luxury atmosphere, and results that speak for themselves. Locations in Maarssen, Dordrecht, and Breukelen.",
     keywords: "barber, barbershop, haircut, Netherlands, luxury, premium",
@@ -39,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       type: "website",
       locale: "en_US",
-      title: `${brand} Barber — Premium Barbershop`,
+      title: `${brand} Barber | Premium Barbershop`,
       description: "Premium barbershop experience in the Netherlands.",
       siteName: `${brand} Barber`,
     },
@@ -56,7 +50,9 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${notoSansArabic.variable} ${playfairDisplay.variable} antialiased`}
+        lang="en"
+        dir="ltr"
+        className={`${inter.variable} ${playfairDisplay.variable} min-h-screen bg-primary-dark antialiased`}
         suppressHydrationWarning
       >
         <SiteFaviconSync initialSettings={siteSettings} />

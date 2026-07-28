@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Expand } from "lucide-react";
 import { getApiBaseUrl } from "@/lib/api/base";
 import { getAdminToken } from "@/lib/admin/auth-storage";
-import type { Dictionary } from "@/types";
+import type { SiteText } from "@/types";
 import { ImageFileDropZone } from "@/components/admin/ImageFileDropZone";
 
 type DisplayMode = "portrait" | "landscape";
@@ -21,8 +21,8 @@ type AdminReviewItem = {
   created_at: string;
 };
 
-type ReviewsCopy = Dictionary["admin"]["reviews"];
-type ShellCopy = Dictionary["admin"]["shell"];
+type ReviewsCopy = SiteText["admin"]["reviews"];
+type ShellCopy = SiteText["admin"]["shell"];
 
 async function authFetch(path: string, init: RequestInit = {}) {
   const token = getAdminToken();
@@ -526,7 +526,7 @@ export function ReviewsManager({
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-light truncate">
-                            {item.reviewer_name || <span className="text-light/25 italic">—</span>}
+                            {item.reviewer_name || <span className="text-light/25 italic">N/A</span>}
                           </p>
                           <p className="text-[10px] text-light/30">Sort: {item.sort_order}</p>
                         </div>

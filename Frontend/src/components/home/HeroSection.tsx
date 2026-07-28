@@ -5,14 +5,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowDown } from "lucide-react";
-import type { Locale, Dictionary } from "@/types";
+import type { SiteText } from "@/types";
 
 interface HeroSectionProps {
-  locale: Locale;
-  dict: Dictionary;
+  hero: SiteText["hero"];
+  nav: SiteText["nav"];
 }
 
-export function HeroSection({ locale, dict }: HeroSectionProps) {
+export function HeroSection({ hero, nav }: HeroSectionProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const subtitleRef = useRef<HTMLParagraphElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
@@ -65,12 +65,7 @@ export function HeroSection({ locale, dict }: HeroSectionProps) {
       initGSAP();
     };
 
-    let introDelay = 0;
-    try {
-      if (!sessionStorage.getItem("bm-intro")) introDelay = 1800;
-    } catch {
-      /* SSR */
-    }
+    const introDelay = 1800;
 
     const timer = setTimeout(() => initScrollTrigger(), introDelay);
 
@@ -121,14 +116,14 @@ export function HeroSection({ locale, dict }: HeroSectionProps) {
             ref={titleRef}
             className="font-heading text-5xl md:text-7xl lg:text-8xl font-bold text-light leading-tight mb-6 opacity-0"
           >
-            {dict.hero.title}
+            {hero.title}
           </h1>
 
           <p
             ref={subtitleRef}
             className="text-light/70 text-lg md:text-xl max-w-2xl mx-auto mb-10 leading-relaxed opacity-0"
           >
-            {dict.hero.subtitle}
+            {hero.subtitle}
           </p>
 
           <div
@@ -145,12 +140,12 @@ export function HeroSection({ locale, dict }: HeroSectionProps) {
               }}
             >
               <button className="bg-gold text-primary-dark hover:bg-gold-light font-semibold tracking-wider uppercase text-sm px-10 py-4 gold-glow transition-all duration-300">
-                {dict.hero.cta}
+                {hero.cta}
               </button>
             </a>
-            <Link href={`/${locale}/services`}>
+            <Link href={`/services`}>
               <button className="border border-light/30 text-light hover:border-gold hover:text-gold tracking-wider uppercase text-sm px-10 py-4 transition-all duration-300">
-                {dict.hero.ctaSecondary}
+                {hero.ctaSecondary}
               </button>
             </Link>
           </div>

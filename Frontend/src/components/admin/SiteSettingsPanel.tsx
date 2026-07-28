@@ -17,11 +17,10 @@ import {
   uploadAdminSiteLogo,
   type SiteSettings,
 } from "@/lib/api/site-settings";
-import { ADMIN_LAYOUT_RTL } from "@/lib/admin/layout-direction";
-import type { Dictionary } from "@/types";
+import type { SiteText } from "@/types";
 
-type Copy = Dictionary["admin"]["siteSettings"];
-type ShellCopy = Dictionary["admin"]["shell"];
+type Copy = SiteText["admin"]["siteSettings"];
+type ShellCopy = SiteText["admin"]["shell"];
 
 export function SiteSettingsPanel({
   copy,
@@ -30,7 +29,6 @@ export function SiteSettingsPanel({
   copy: Copy;
   shell: ShellCopy;
 }) {
-  const rtl = ADMIN_LAYOUT_RTL;
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -151,12 +149,12 @@ export function SiteSettingsPanel({
   }
 
   return (
-    <div className={rtl ? "text-end" : ""}>
-      <div className={`relative border-s-4 border-gold/50 ps-5 ${rtl ? "text-end" : ""}`}>
-        <h1 className={`font-heading text-2xl font-bold text-light md:text-3xl ${rtl ? "tracking-normal" : ""}`}>
+    <div>
+      <div className="relative border-s-4 border-gold/50 ps-5">
+        <h1 className="font-heading text-2xl font-bold text-light md:text-3xl">
           {copy.title}
         </h1>
-        <p className={`mt-2 max-w-2xl text-sm leading-relaxed text-light/55 ${rtl ? "ms-auto" : ""}`}>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-light/55">
           {copy.subtitle}
         </p>
       </div>
@@ -241,10 +239,10 @@ export function SiteSettingsPanel({
       </section>
 
       <section className="mt-10 border border-gold/20 bg-gradient-to-br from-secondary-dark/40 to-primary-dark/80 p-6 shadow-[inset_0_1px_0_rgba(198,167,106,0.12)] md:p-8">
-        <h2 className={`font-heading text-lg font-bold text-light ${rtl ? "tracking-normal" : ""}`}>
+        <h2 className="font-heading text-lg font-bold text-light">
           {copy.brandTitle}
         </h2>
-        <p className={`mt-2 max-w-2xl text-sm leading-relaxed text-light/55 ${rtl ? "ms-auto" : ""}`}>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-light/55">
           {copy.brandSubtitle}
         </p>
         <div className="mt-6">

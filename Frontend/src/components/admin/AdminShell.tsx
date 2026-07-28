@@ -13,11 +13,10 @@ import {
   Scissors,
   Settings,
   Star,
-  Globe,
   X,
   ChevronRight,
 } from "lucide-react";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { clearAdminToken, getAdminRole } from "@/lib/admin/auth-storage";
 import { useAdminAppointmentWs } from "@/lib/admin/use-admin-appointment-ws";
@@ -29,23 +28,19 @@ import {
   primeBookingChimeAudio,
 } from "@/lib/admin/booking-chime";
 import { AdminBookingToast } from "@/components/admin/AdminBookingToast";
-import { AdminLanguageSwitcher } from "@/components/admin/AdminLanguageSwitcher";
 import { RequireAdmin } from "@/components/admin/RequireAdmin";
 import { SiteLogoImage } from "@/components/layout/SiteLogoImage";
-import { ADMIN_LAYOUT_RTL } from "@/lib/admin/layout-direction";
 import { useSiteLogo } from "@/lib/site-logo-client";
 import type { SiteSettings } from "@/lib/api/site-settings";
-import type { Dictionary } from "@/types";
-import type { Locale } from "@/types";
+import type { SiteText } from "@/types";
 
 const BASELINE_KEY = "luxe_appt_baseline";
 const POLL_MS = 22_000;
 
 type AdminShellProps = {
   children: React.ReactNode;
-  shell: Dictionary["admin"]["shell"];
-  appointments: Pick<Dictionary["admin"]["appointments"], "newIncoming">;
-  locale: Locale;
+  shell: SiteText["admin"]["shell"];
+  appointments: Pick<SiteText["admin"]["appointments"], "newIncoming">;
   siteSettings?: SiteSettings | null;
   dismissLabel: string;
 };
@@ -195,19 +190,14 @@ export function AdminShell({
   children,
   shell,
   appointments,
-  locale,
   siteSettings,
   dismissLabel,
 }: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const params = useParams();
-  const resolvedLocale =
-    typeof params?.locale === "string" ? params.locale : locale;
-  const rtl = ADMIN_LAYOUT_RTL;
-  const logoSrc = useSiteLogo(siteSettings);
-  const adminBase = `/${resolvedLocale}/admin`;
+  const adminBase = "/admin";
   const dash = `${adminBase}/dashboard`;
+  const logoSrc = useSiteLogo(siteSettings);
   const fallbackNotifIcon = withBasePath("/photo/logo.png");
 
   const [role, setRole] = useState<"admin" | "staff" | null>(null);
@@ -355,7 +345,7 @@ export function AdminShell({
   function logout() {
     clearAdminToken();
     try { sessionStorage.removeItem(BASELINE_KEY); } catch { /* ignore */ }
-    router.replace(`/${resolvedLocale}/admin`);
+    router.replace("/admin");
     router.refresh();
   }
 
@@ -471,15 +461,6 @@ export function AdminShell({
                 </button>
               )
             )}
-
-            {/* Language */}
-            <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl">
-              <Globe className="h-4 w-4 text-light/25 shrink-0" strokeWidth={1.75} />
-              <AdminLanguageSwitcher
-                currentLocale={resolvedLocale as Locale}
-                label={shell.language}
-              />
-            </div>
 
             {/* Logout */}
             <button
@@ -638,15 +619,6 @@ export function AdminShell({
 
               {/* Bottom actions in sheet */}
               <div className="px-4 py-3 border-t border-white/[0.06] space-y-2">
-                {/* Language */}
-                <div className="flex items-center gap-3.5 px-4 py-3 rounded-xl">
-                  <Globe className="h-5 w-5 shrink-0 text-light/35" strokeWidth={1.75} />
-                  <AdminLanguageSwitcher
-                    currentLocale={resolvedLocale as Locale}
-                    label={shell.language}
-                  />
-                </div>
-
                 {/* Notifications */}
                 {notifPerm !== "unsupported" && notifPerm !== "granted" && notifPerm !== "denied" && (
                   <button
@@ -691,7 +663,6 @@ export function AdminShell({
           }
           viewAppointmentsLabel={shell.navAppointments}
           dismissLabel={dismissLabel}
-          rtl={rtl}
           onDismiss={() => setBookingToast(null)}
         />
       </div>

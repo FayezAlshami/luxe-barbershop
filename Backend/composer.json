@@ -13,8 +13,7 @@
         "ratchet/rfc6455": "*",
         "react/event-loop": "*",
         "react/http": "*",
-        "react/socket": "*",
-        "stichoza/google-translate-php": "*"
+        "react/socket": "*"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

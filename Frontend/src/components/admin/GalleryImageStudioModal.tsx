@@ -9,7 +9,7 @@ import {
   blobToJpegFile,
   renderCroppedImage,
 } from "@/lib/admin/crop-image";
-import type { Dictionary } from "@/types";
+import type { SiteText } from "@/types";
 
 export type StudioApplyResult = {
   file: File;
@@ -19,7 +19,7 @@ export type StudioApplyResult = {
   suggestedAlt: string;
 };
 
-type StudioCopy = Dictionary["admin"]["studio"];
+type StudioCopy = SiteText["admin"]["studio"];
 
 const ASPECT_PRESETS: { id: string; label: string; ratio?: number }[] = [
   { id: "free", label: "" },
@@ -41,18 +41,14 @@ function PreviewFrame({
   label,
   aspectCss,
   previewUrl,
-  objectFit,
-  rtl,
+  objectFit
 }: {
   label: string;
   aspectCss: string;
   previewUrl: string | null;
   objectFit: "cover" | "contain";
-  rtl: boolean;
 }) {
-  const cap = rtl
-    ? "text-[9px] font-semibold tracking-normal text-gold/55"
-    : "text-[9px] font-semibold uppercase tracking-[0.15em] text-gold/55";
+  const cap = "text-[9px] font-semibold uppercase tracking-[0.15em] text-gold/55";
   return (
     <div className="space-y-1">
       <p className={cap}>{label}</p>
@@ -87,7 +83,6 @@ type Props = {
   imageFile: File | null;
   onApply: (result: StudioApplyResult) => void | Promise<void>;
   studio: StudioCopy;
-  rtl?: boolean;
 };
 
 export function GalleryImageStudioModal({
@@ -95,8 +90,7 @@ export function GalleryImageStudioModal({
   onClose,
   imageFile,
   onApply,
-  studio,
-  rtl = false,
+  studio
 }: Props) {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
@@ -113,24 +107,12 @@ export function GalleryImageStudioModal({
   const aspect =
     ASPECT_PRESETS.find((p) => p.id === aspectKey)?.ratio ?? undefined;
 
-  const sectionCap = rtl
-    ? "mb-2 text-[10px] font-semibold tracking-normal text-gold/60"
-    : "mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-gold/60";
-  const lbl = rtl
-    ? "mb-1 block text-[10px] font-medium tracking-normal text-light/40"
-    : "mb-1 block text-[10px] uppercase tracking-wider text-light/40";
-  const chip = rtl
-    ? "rounded-sm border px-2.5 py-1.5 text-[10px] font-semibold tracking-normal transition"
-    : "rounded-none border px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider transition";
-  const fitBtn = rtl
-    ? "flex-1 border py-2 text-[10px] font-semibold tracking-normal"
-    : "flex-1 border py-2 text-[10px] font-semibold uppercase tracking-wider";
-  const footerBtn = rtl
-    ? "flex-1 border border-white/20 py-2.5 text-xs font-semibold text-light/60 hover:bg-white/5"
-    : "flex-1 border border-white/20 py-2.5 text-xs font-semibold uppercase tracking-wider text-light/60 hover:bg-white/5";
-  const footerGold = rtl
-    ? "flex-1 border border-gold/50 bg-gold/15 py-2.5 text-xs font-semibold text-gold hover:bg-gold/25 disabled:opacity-40"
-    : "flex-1 border border-gold/50 bg-gold/15 py-2.5 text-xs font-semibold uppercase tracking-wider text-gold hover:bg-gold/25 disabled:opacity-40";
+  const sectionCap = "mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-gold/60";
+  const lbl = "mb-1 block text-[10px] uppercase tracking-wider text-light/40";
+  const chip = "rounded-none border px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider transition";
+  const fitBtn = "flex-1 border py-2 text-[10px] font-semibold uppercase tracking-wider";
+  const footerBtn = "flex-1 border border-white/20 py-2.5 text-xs font-semibold uppercase tracking-wider text-light/60 hover:bg-white/5";
+  const footerGold = "flex-1 border border-gold/50 bg-gold/15 py-2.5 text-xs font-semibold uppercase tracking-wider text-gold hover:bg-gold/25 disabled:opacity-40";
 
   useEffect(() => {
     if (!open || !imageFile) {
@@ -232,7 +214,7 @@ export function GalleryImageStudioModal({
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6"
-      dir={rtl ? "rtl" : "ltr"}
+      dir="ltr"
       role="dialog"
       aria-modal="true"
       aria-labelledby="gallery-studio-title"
@@ -245,16 +227,16 @@ export function GalleryImageStudioModal({
       />
       <div className="relative flex max-h-[min(96vh,920px)] w-full max-w-6xl flex-col overflow-hidden border border-gold/20 bg-[#0c0c0c] shadow-[0_0_80px_rgba(0,0,0,0.85)] max-sm:max-h-[100dvh]">
         <header
-          className={`flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3 sm:px-5 ${rtl ? "flex-row-reverse" : ""}`}
+          className={`flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3 sm:px-5 `}
         >
           <div
-            className={`flex items-center gap-2 ${rtl ? "flex-row-reverse text-end" : ""}`}
+            className={`flex items-center gap-2 `}
           >
             <Sparkles className="h-4 w-4 shrink-0 text-gold" strokeWidth={1.5} />
             <div>
               <h2
                 id="gallery-studio-title"
-                className={`font-heading text-sm font-bold text-light ${rtl ? "tracking-normal" : "tracking-wide"}`}
+                className={`font-heading text-sm font-bold text-light `}
               >
                 {studio.title}
               </h2>
@@ -274,7 +256,7 @@ export function GalleryImageStudioModal({
         </header>
 
         <div
-          className={`flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden lg:flex-row lg:overflow-hidden ${rtl ? "lg:flex-row-reverse" : ""}`}
+          className={`flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden lg:flex-row lg:overflow-hidden `}
         >
           <div className="relative min-h-[240px] flex-1 bg-[#050505] lg:min-h-[420px]">
             {imageSrc && (
@@ -297,15 +279,9 @@ export function GalleryImageStudioModal({
               />
             )}
             <div
-              className={`absolute bottom-3 left-3 right-3 flex flex-wrap items-center gap-2 rounded border border-white/10 bg-black/80 px-3 py-2 text-[10px] text-light/50 backdrop-blur-sm ${rtl ? "flex-row-reverse" : ""}`}
+              className={`absolute bottom-3 left-3 right-3 flex flex-wrap items-center gap-2 rounded border border-white/10 bg-black/80 px-3 py-2 text-[10px] text-light/50 backdrop-blur-sm `}
             >
-              <span
-                className={
-                  rtl
-                    ? "font-medium text-gold/70"
-                    : "uppercase tracking-wider text-gold/70"
-                }
-              >
+              <span className="uppercase tracking-wider text-gold/70">
                 {studio.zoom}
               </span>
               <input
@@ -321,11 +297,11 @@ export function GalleryImageStudioModal({
           </div>
 
           <aside
-            className={`flex w-full shrink-0 flex-col gap-4 border-t border-white/10 p-4 lg:w-[340px] lg:max-h-none lg:overflow-y-auto lg:border-t-0 ${rtl ? "lg:border-r" : "lg:border-l"}`}
+            className={`flex w-full shrink-0 flex-col gap-4 border-t border-white/10 p-4 lg:w-[340px] lg:max-h-none lg:overflow-y-auto lg:border-t-0 `}
           >
-            <div className={rtl ? "text-end" : ""}>
+            <div >
               <p className={sectionCap}>{studio.aspect}</p>
-              <div className={`flex flex-wrap gap-1.5 ${rtl ? "justify-end" : ""}`}>
+              <div className={`flex flex-wrap gap-1.5 `}>
                 {ASPECT_PRESETS.map((p) => (
                   <button
                     key={p.id}
@@ -344,7 +320,7 @@ export function GalleryImageStudioModal({
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className={rtl ? "text-end" : ""}>
+              <div >
                 <label className={lbl}>{studio.maxExport}</label>
                 <select
                   value={maxLongEdge}
@@ -358,7 +334,7 @@ export function GalleryImageStudioModal({
                   ))}
                 </select>
               </div>
-              <div className={rtl ? "text-end" : ""}>
+              <div >
                 <label className={lbl}>{studio.jpegQuality}</label>
                 <input
                   type="range"
@@ -375,9 +351,9 @@ export function GalleryImageStudioModal({
               </div>
             </div>
 
-            <div className={rtl ? "text-end" : ""}>
+            <div >
               <p className={sectionCap}>{studio.publicLayout}</p>
-              <div className={`flex gap-2 ${rtl ? "flex-row-reverse" : ""}`}>
+              <div className={`flex gap-2 `}>
                 <button
                   type="button"
                   onClick={() => setObjectFit("cover")}
@@ -406,7 +382,7 @@ export function GalleryImageStudioModal({
               </p>
             </div>
 
-            <div className={rtl ? "text-end" : ""}>
+            <div >
               <p className={sectionCap}>{studio.liveFrames}</p>
               <div className="space-y-2">
                 <PreviewFrame
@@ -414,7 +390,6 @@ export function GalleryImageStudioModal({
                   aspectCss="16 / 9"
                   previewUrl={previewUrl}
                   objectFit={objectFit}
-                  rtl={rtl}
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <PreviewFrame
@@ -422,14 +397,12 @@ export function GalleryImageStudioModal({
                     aspectCss="1 / 1"
                     previewUrl={previewUrl}
                     objectFit={objectFit}
-                    rtl={rtl}
                   />
                   <PreviewFrame
                     label={studio.portrait}
                     aspectCss="3 / 4"
                     previewUrl={previewUrl}
                     objectFit={objectFit}
-                    rtl={rtl}
                   />
                 </div>
               </div>
@@ -437,7 +410,7 @@ export function GalleryImageStudioModal({
 
             {croppedAreaPixels && (
               <p
-                className={`text-[10px] text-light/40 ${rtl ? "text-end" : ""}`}
+                className={`text-[10px] text-light/40 `}
               >
                 {studio.cropRegion}{" "}
                 <span className="font-mono text-gold/80" dir="ltr">
@@ -457,7 +430,7 @@ export function GalleryImageStudioModal({
         </div>
 
         <footer
-          className={`flex shrink-0 gap-2 border-t border-white/10 bg-[#0c0c0c] px-4 py-3 sm:px-5 ${rtl ? "flex-row-reverse" : ""}`}
+          className={`flex shrink-0 gap-2 border-t border-white/10 bg-[#0c0c0c] px-4 py-3 sm:px-5 `}
         >
           <button type="button" onClick={onClose} className={footerBtn}>
             {studio.cancel}

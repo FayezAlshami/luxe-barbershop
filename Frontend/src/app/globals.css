@@ -4,11 +4,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Arabic UI: used when `[locale]` sets dir=rtl */
-.font-arabic {
-  font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
-}
-
 @theme inline {
   /* Design system colors */
   --color-primary-dark: #0f0f0f;
@@ -207,17 +202,6 @@
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
   }
 
-  /* RTL support */
-  [dir="rtl"] .gold-underline::after {
-    left: auto;
-    right: 0;
-  }
-
-  [dir="rtl"] .gold-underline-center::after {
-    right: 50%;
-    left: auto;
-    transform: translateX(50%);
-  }
   /* Scrollbar styling */
   ::-webkit-scrollbar {
     width: 6px;
@@ -247,11 +231,17 @@
 
   @keyframes kenBurns {
     0% { transform: scale(1); }
-    100% { transform: scale(1.12); }
+    100% { transform: scale(1.1); }
   }
 
   .animate-ken-burns {
-    animation: kenBurns 16s ease-in-out forwards;
+    animation: kenBurns 6s ease-in-out forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-ken-burns {
+      animation: none;
+    }
   }
 }
 

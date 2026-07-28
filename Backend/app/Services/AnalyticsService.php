@@ -17,10 +17,10 @@ class AnalyticsService
             abort(400, 'Date range too large');
         }
 
-        $appointments = Appointment::whereBetween('booking_date', [
-            $dateFrom->toDateString(),
-            $dateTo->toDateString(),
-        ])->get();
+        $appointments = Appointment::with('appointmentServices')
+            ->whereDate('starts_at', '>=', $dateFrom->toDateString())
+            ->whereDate('starts_at', '<=', $dateTo->toDateString())
+            ->get();
 
         $confirmed = $appointments->where('status', Appointment::STATUS_CONFIRMED);
         $cancelled = $appointments->where('status', Appointment::STATUS_CANCELLED);
@@ -33,13 +33,15 @@ class AnalyticsService
         foreach ($confirmed as $apt) {
             $revenue = $this->appointmentRevenue($apt);
             $totalRevenue += $revenue;
-            $dateKey = Carbon::parse($apt->booking_date)->toDateString();
+            $dateKey = Carbon::parse($apt->starts_at)->toDateString();
             $daily[$dateKey] = ($daily[$dateKey] ?? ['bookings_count' => 0, 'revenue' => 0.0]);
             $daily[$dateKey]['bookings_count']++;
             $daily[$dateKey]['revenue'] += $revenue;
 
             foreach ($this->serviceIdsFromAppointment($apt) as $sid) {
-                $serviceCounts[$sid] = ($serviceCounts[$sid] ?? 0) + 1;
+                if ($sid) {
+                    $serviceCounts[$sid] = ($serviceCounts[$sid] ?? 0) + 1;
+                }
             }
         }
 
@@ -76,15 +78,8 @@ class AnalyticsService
 
     private function appointmentRevenue(Appointment $apt): float
     {
-        $snapshot = $apt->services_snapshot_json;
-        if (is_array($snapshot) && count($snapshot) > 0) {
-            return array_sum(array_column($snapshot, 'price'));
-        }
-
-        if ($apt->service_id) {
-            $service = Service::find($apt->service_id);
-
-            return $service ? (float) $service->price : 0.0;
+        if ($apt->appointmentServices->isNotEmpty()) {
+            return (float) $apt->appointmentServices->sum('price');
         }
 
         return 0.0;
@@ -92,12 +87,11 @@ class AnalyticsService
 
     private function serviceIdsFromAppointment(Appointment $apt): array
     {
-        $snapshot = $apt->services_snapshot_json;
-        if (is_array($snapshot) && count($snapshot) > 0) {
-            return array_column($snapshot, 'id');
+        if ($apt->appointmentServices->isNotEmpty()) {
+            return $apt->appointmentServices->pluck('service_id')->filter()->values()->all();
         }
 
-        return $apt->service_id ? [$apt->service_id] : [];
+        return [];
     }
 
     private function buildServicePopularity(array $counts): array
@@ -119,17 +113,10 @@ class AnalyticsService
 
     private function serviceLabel(?Service $service, string $fallbackId): string
     {
-        if (! $service) {
+        if (! $service || ! $service->name) {
             return $fallbackId;
         }
-        $names = $service->name_json ?? [];
 
-        foreach (['en', 'tr', 'ar'] as $locale) {
-            if (! empty($names[$locale])) {
-                return $names[$locale];
-            }
-        }
-
-        return $fallbackId;
+        return $service->name;
     }
 }

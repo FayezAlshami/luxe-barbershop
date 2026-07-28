@@ -11,7 +11,6 @@ import {
   Search,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "next/navigation";
 import {
   cancelAdminAppointment,
   fetchAdminAppointments,
@@ -23,9 +22,7 @@ import {
 } from "@/lib/api/admin-services";
 import type { AppointmentCreatedPayload } from "@/lib/admin/use-admin-appointment-ws";
 import { AdminDatePicker } from "@/components/admin/AdminDatePicker";
-import { ADMIN_LAYOUT_RTL } from "@/lib/admin/layout-direction";
-import { defaultLocale, locales as appLocales } from "@/lib/i18n/config";
-import type { Dictionary, Locale } from "@/types";
+import type { SiteText } from "@/types";
 
 const BASELINE_KEY = "luxe_appt_baseline";
 const PAGE_SIZE = 25;
@@ -37,27 +34,26 @@ function tpl(template: string, vars: Record<string, string | number>): string {
 }
 
 type AppointmentsPanelProps = {
-  copy: Dictionary["admin"]["appointments"];
+  copy: SiteText["admin"]["appointments"];
 };
 
 function serviceLabelForRow(
   row: AdminAppointmentRow,
-  locale: Locale,
-  byId: Map<string, AdminServiceRow>,
+    byId: Map<string, AdminServiceRow>,
   removedLabel: string,
 ): string {
   if (row.services && row.services.length > 1) {
     const names = row.services.map((s) => {
-      const n = s.name[locale] ?? s.name.en;
+      const n = s.name;
       return n?.trim() || s.id;
     });
-    return names.join(locale === "ar" ? "، " : ", ");
+    return names.join(", ");
   }
-  const snap = row.service_name?.[locale] ?? row.service_name?.en;
+  const snap = row.service_name;
   if (snap?.trim()) return snap.trim();
   if (row.service_id) {
     const svc = byId.get(row.service_id);
-    const live = svc?.name[locale] ?? svc?.name.en;
+    const live = svc?.name;
     if (live?.trim()) return live.trim();
     return row.service_id;
   }
@@ -108,7 +104,7 @@ function AppointmentCard({
   serviceLabel,
 }: {
   row: AdminAppointmentRow;
-  copy: Dictionary["admin"]["appointments"];
+  copy: SiteText["admin"]["appointments"];
   busyId: string | null;
   onCancel: (id: string) => void;
   serviceLabel: string;
@@ -167,14 +163,7 @@ function AppointmentCard({
 }
 
 export function AppointmentsPanel({ copy }: AppointmentsPanelProps) {
-  const rtl = ADMIN_LAYOUT_RTL;
-  const params = useParams();
-  const raw =
-    typeof params?.locale === "string" ? params.locale : defaultLocale;
-  const locale = (
-    appLocales.includes(raw as Locale) ? raw : defaultLocale
-  ) as Locale;
-
+  
   const [rows, setRows] = useState<AdminAppointmentRow[]>([]);
   const [services, setServices] = useState<AdminServiceRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -201,8 +190,8 @@ export function AppointmentsPanel({ copy }: AppointmentsPanelProps) {
 
   const labelForRow = useCallback(
     (row: AdminAppointmentRow) =>
-      serviceLabelForRow(row, locale, servicesById, copy.serviceRemoved),
-    [locale, servicesById, copy.serviceRemoved],
+      serviceLabelForRow(row, servicesById, copy.serviceRemoved),
+    [servicesById, copy.serviceRemoved],
   );
 
   useEffect(() => {
@@ -255,8 +244,8 @@ export function AppointmentsPanel({ copy }: AppointmentsPanelProps) {
       if (!result.ok) {
         const hint =
           result.status === 401
-            ? `${copy.loadFailed} (401 — ${result.detail})`
-            : `${copy.loadFailed} (${result.status || "?"}${result.detail ? ` — ${result.detail}` : ""})`;
+            ? `${copy.loadFailed} (401: ${result.detail})`
+            : `${copy.loadFailed} (${result.status || "?"}${result.detail ? `: ${result.detail}` : ""})`;
         setError(hint);
         setRows([]);
         setTotal(0);
@@ -342,7 +331,7 @@ export function AppointmentsPanel({ copy }: AppointmentsPanelProps) {
   }
 
   return (
-    <div className={rtl ? "text-end" : "text-start"}>
+    <div className="text-start">
       <header className="relative border-s-4 border-gold/55 ps-6">
         <h1 className="font-heading text-3xl font-bold tracking-tight text-light md:text-4xl">
           {copy.title}

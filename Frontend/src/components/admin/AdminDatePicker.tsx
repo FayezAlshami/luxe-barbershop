@@ -1,13 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
-import {
-  ar,
-  enUS,
-  fr as frLocale,
-  nl as nlLocale,
-  tr as trLocale,
-} from "date-fns/locale";
+import { enUS } from "date-fns/locale";
 import {
   Calendar,
   ChevronDown,
@@ -15,34 +9,13 @@ import {
   ChevronRight,
   ChevronUp,
 } from "lucide-react";
-import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { DayPicker } from "react-day-picker";
 
-import { defaultLocale, isRTL, locales as appLocales } from "@/lib/i18n/config";
-import type { Locale } from "@/types";
-
 import "react-day-picker/style.css";
 
-const dfLocales = {
-  en: enUS,
-  ar,
-  fr: frLocale,
-  nl: nlLocale,
-  tr: trLocale,
-} as const;
-
-const UI_LABELS: Record<
-  Locale,
-  { clear: string; today: string; pick: string }
-> = {
-  en: { clear: "Clear", today: "Today", pick: "Select date" },
-  ar: { clear: "مسح", today: "اليوم", pick: "اختر التاريخ" },
-  fr: { clear: "Effacer", today: "Aujourd’hui", pick: "Choisir la date" },
-  nl: { clear: "Wissen", today: "Vandaag", pick: "Kies datum" },
-  tr: { clear: "Temizle", today: "Bugün", pick: "Tarih seç" },
-};
+const UI_LABELS = { clear: "Clear", today: "Today", pick: "Select date" };
 
 function parseIsoLocal(s: string): Date | undefined {
   if (!s?.trim()) return undefined;
@@ -73,13 +46,6 @@ export function AdminDatePicker({
   placeholder,
   className,
 }: AdminDatePickerProps) {
-  const params = useParams();
-  const raw =
-    typeof params?.locale === "string" ? params.locale : defaultLocale;
-  const loc = (appLocales.includes(raw as Locale) ? raw : defaultLocale) as Locale;
-  const dfLocale = dfLocales[loc] ?? enUS;
-  const labels = UI_LABELS[loc];
-
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -143,8 +109,8 @@ export function AdminDatePicker({
   } as React.CSSProperties;
 
   const display = selected
-    ? format(selected, "PP", { locale: dfLocale })
-    : (placeholder ?? labels.pick);
+    ? format(selected, "PP", { locale: enUS })
+    : (placeholder ?? UI_LABELS.pick);
 
   const y = new Date().getFullYear();
 
@@ -188,11 +154,9 @@ export function AdminDatePicker({
                 width: menuBox.width,
               }}
               role="dialog"
-              aria-label={labels.pick}
+              aria-label={UI_LABELS.pick}
             >
-              <div
-                className="[&_.rdp-root]:text-light [&_.rdp-month_caption]:text-light [&_.rdp-caption_label]:text-light [&_.rdp-weekday]:text-[11px] [&_.rdp-weekday]:font-semibold [&_.rdp-weekday]:uppercase [&_.rdp-weekday]:tracking-wider [&_.rdp-day]:text-sm [&_.rdp-selected]:!text-sm [&_.rdp-day_button]:min-h-[2.25rem] [&_.rdp-day_button]:min-w-[2.25rem] [&_.rdp-day_button]:text-light/90 [&_.rdp-day_button]:transition-colors [&_.rdp-day_button:hover]:bg-white/[0.06] [&_.rdp-selected_.rdp-day_button]:bg-gold/90 [&_.rdp-selected_.rdp-day_button]:text-[#141210] [&_.rdp-selected_.rdp-day_button]:shadow-[0_0_0_1px_rgba(198,167,106,0.4)] [&_.rdp-outside]:text-light/30 [&_.rdp-button_previous]:rounded-lg [&_.rdp-button_previous]:border [&_.rdp-button_previous]:border-white/10 [&_.rdp-button_previous]:bg-white/[0.04] [&_.rdp-button_previous]:text-gold/90 [&_.rdp-button_previous]:hover:border-gold/35 [&_.rdp-button_next]:rounded-lg [&_.rdp-button_next]:border [&_.rdp-button_next]:border-white/10 [&_.rdp-button_next]:bg-white/[0.04] [&_.rdp-button_next]:text-gold/90 [&_.rdp-button_next]:hover:border-gold/35 [&_select]:rounded-lg [&_select]:border [&_select]:border-gold/20 [&_select]:bg-[#121212] [&_select]:px-2 [&_select]:py-1.5 [&_select]:text-xs [&_select]:text-light [&_select]:outline-none [&_select]:focus:border-gold/45"
-              >
+              <div className="[&_.rdp-root]:text-light [&_.rdp-month_caption]:text-light [&_.rdp-caption_label]:text-light [&_.rdp-weekday]:text-[11px] [&_.rdp-weekday]:font-semibold [&_.rdp-weekday]:uppercase [&_.rdp-weekday]:tracking-wider [&_.rdp-day]:text-sm [&_.rdp-selected]:!text-sm [&_.rdp-day_button]:min-h-[2.25rem] [&_.rdp-day_button]:min-w-[2.25rem] [&_.rdp-day_button]:text-light/90 [&_.rdp-day_button]:transition-colors [&_.rdp-day_button:hover]:bg-white/[0.06] [&_.rdp-selected_.rdp-day_button]:bg-gold/90 [&_.rdp-selected_.rdp-day_button]:text-[#141210] [&_.rdp-selected_.rdp-day_button]:shadow-[0_0_0_1px_rgba(198,167,106,0.4)] [&_.rdp-outside]:text-light/30 [&_.rdp-button_previous]:rounded-lg [&_.rdp-button_previous]:border [&_.rdp-button_previous]:border-white/10 [&_.rdp-button_previous]:bg-white/[0.04] [&_.rdp-button_previous]:text-gold/90 [&_.rdp-button_previous]:hover:border-gold/35 [&_.rdp-button_next]:rounded-lg [&_.rdp-button_next]:border [&_.rdp-button_next]:border-white/10 [&_.rdp-button_next]:bg-white/[0.04] [&_.rdp-button_next]:text-gold/90 [&_.rdp-button_next]:hover:border-gold/35 [&_select]:rounded-lg [&_select]:border [&_select]:border-gold/20 [&_select]:bg-[#121212] [&_select]:px-2 [&_select]:py-1.5 [&_select]:text-xs [&_select]:text-light [&_select]:outline-none [&_select]:focus:border-gold/45">
                 <DayPicker
                   mode="single"
                   selected={selected}
@@ -202,11 +166,11 @@ export function AdminDatePicker({
                       setOpen(false);
                     }
                   }}
-                  locale={dfLocale}
+                  locale={enUS}
                   captionLayout="dropdown"
                   fromYear={y - 6}
                   toYear={y + 4}
-                  dir={isRTL(loc) ? "rtl" : "ltr"}
+                  dir="ltr"
                   className="!p-3 !text-sm"
                   style={luxeStyle}
                   components={{
@@ -231,7 +195,7 @@ export function AdminDatePicker({
                           setOpen(false);
                         }}
                       >
-                        {labels.clear}
+                        {UI_LABELS.clear}
                       </button>
                       <button
                         type="button"
@@ -241,7 +205,7 @@ export function AdminDatePicker({
                           setOpen(false);
                         }}
                       >
-                        {labels.today}
+                        {UI_LABELS.today}
                       </button>
                     </div>
                   }

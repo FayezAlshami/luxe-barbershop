@@ -1,8 +1,6 @@
-import type { Branch } from "@/types";
-import type { SiteSettings } from "@/lib/api/site-settings";
+import type { Branch, ContactSlot, PhoneType, PublicBranch } from "@/types";
 
-export type PhoneType = "mobile" | "landline";
-export type ContactSlot = 1 | 2;
+export type { PhoneType, ContactSlot };
 
 export type BranchContactRecord = {
   phone_1: string | null;
@@ -25,39 +23,21 @@ export type ResolvedBranchContact = {
   footerTelNumber: string | null;
 };
 
-function parseContactRecord(raw: unknown): BranchContactRecord | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const o = raw as Record<string, unknown>;
-  const p1 = typeof o.phone_1 === "string" && o.phone_1.trim() ? o.phone_1.trim() : null;
-  const p2 = typeof o.phone_2 === "string" && o.phone_2.trim() ? o.phone_2.trim() : null;
-  const t1 = o.phone_1_type === "mobile" || o.phone_1_type === "landline" ? o.phone_1_type : null;
-  const t2 = o.phone_2_type === "mobile" || o.phone_2_type === "landline" ? o.phone_2_type : null;
-  const ws = o.whatsapp_slot === 1 || o.whatsapp_slot === 2 ? o.whatsapp_slot : null;
-  const fs =
-    o.footer_primary_slot === 1 || o.footer_primary_slot === 2
-      ? o.footer_primary_slot
-      : null;
-  if (!p1 && !p2 && !ws && !fs) return null;
-  return {
-    phone_1: p1,
-    phone_1_type: p1 ? t1 ?? "mobile" : null,
-    phone_2: p2,
-    phone_2_type: p2 ? t2 ?? "landline" : null,
-    whatsapp_slot: ws,
-    footer_primary_slot: fs,
-  };
+export function isPublicBranch(
+  branch: Branch | PublicBranch,
+): branch is PublicBranch {
+  return "hours_display" in branch;
 }
 
-export function parseBranchContactMap(
-  raw: unknown,
-): Record<string, BranchContactRecord> {
-  const out: Record<string, BranchContactRecord> = {};
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
-  for (const [bid, v] of Object.entries(raw)) {
-    const rec = parseContactRecord(v);
-    if (rec) out[bid] = rec;
-  }
-  return out;
+function contactRecordFromPublic(branch: PublicBranch): BranchContactRecord {
+  return {
+    phone_1: branch.phone_1,
+    phone_1_type: branch.phone_1_type,
+    phone_2: branch.phone_2,
+    phone_2_type: branch.phone_2_type,
+    whatsapp_slot: branch.whatsapp_slot,
+    footer_primary_slot: branch.footer_primary_slot,
+  };
 }
 
 function slotNumber(
@@ -81,14 +61,10 @@ function fallbackFromBranch(branch: Branch): ResolvedBranchContact {
   };
 }
 
-/** Phones for a branch card (section / contact page). */
-export function resolveBranchContact(
-  branch: Branch,
-  settings: SiteSettings | null | undefined,
+function resolveFromRecord(
+  rec: BranchContactRecord,
+  fallback: Branch,
 ): ResolvedBranchContact {
-  const rec = settings?.branch_contact?.[branch.id];
-  if (!rec) return fallbackFromBranch(branch);
-
   const lines: BranchPhoneLine[] = [];
   if (rec.phone_1) {
     lines.push({
@@ -104,7 +80,7 @@ export function resolveBranchContact(
       type: rec.phone_2_type ?? "landline",
     });
   }
-  if (!lines.length) return fallbackFromBranch(branch);
+  if (!lines.length) return fallbackFromBranch(fallback);
 
   const wa =
     slotNumber(rec, rec.whatsapp_slot) ??
@@ -125,12 +101,32 @@ export function resolveBranchContact(
   };
 }
 
+/** Phones for a branch card (section / contact page). */
+export function resolveBranchContact(
+  branch: Branch | PublicBranch,
+): ResolvedBranchContact {
+  if (isPublicBranch(branch)) {
+    return resolveFromRecord(contactRecordFromPublic(branch), {
+      id: branch.slug,
+      name: branch.name,
+      address: branch.address,
+      city: branch.city,
+      phone: branch.phone_1 ?? "",
+      mapUrl: branch.map_url ?? "",
+      instagramUrl: "",
+      facebookUrl: "",
+      image: branch.hero_image_url ?? "",
+      hours: branch.hours_display,
+    });
+  }
+  return fallbackFromBranch(branch);
+}
+
 /** Footer + site-wide CTAs for this deployment's branch. */
 export function resolveInstanceFooterContact(
-  settings: SiteSettings | null | undefined,
-  instanceBranch: Branch,
+  branch: Branch | PublicBranch,
 ): ResolvedBranchContact {
-  return resolveBranchContact(instanceBranch, settings);
+  return resolveBranchContact(branch);
 }
 
 export function phoneDigitsOnly(number: string): string {
@@ -169,10 +165,12 @@ export type BranchContactForm = {
 
 export function contactRecordToForm(
   rec: BranchContactRecord | null | undefined,
-  branch: Branch,
+  branch: Branch | PublicBranch,
 ): BranchContactForm {
   if (!rec || (!rec.phone_1 && !rec.phone_2)) {
-    const fb = branch.phone?.trim();
+    const fb = isPublicBranch(branch)
+      ? branch.phone_1?.trim()
+      : branch.phone?.trim();
     if (!fb) return emptyContactDraft();
     return {
       phone_1: fb,

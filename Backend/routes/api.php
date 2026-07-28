@@ -2,13 +2,15 @@
 
 use App\Http\Controllers\AdminAnalyticsController;
 use App\Http\Controllers\AdminBookingController;
+use App\Http\Controllers\AdminBranchesController;
 use App\Http\Controllers\AdminClosedDaysController;
 use App\Http\Controllers\AdminServicesController;
-use App\Http\Controllers\AdminTranslateController;
+use App\Http\Controllers\AdminSocialAccountsController;
 use App\Http\Controllers\AdminUsersController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\PublicBranchesController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\ReviewsController;
 use App\Http\Controllers\SiteSettingsController;
@@ -21,6 +23,7 @@ Route::get('/health', HealthController::class);
 Route::post('/auth/login', [AuthController::class, 'login']);
 Route::middleware('auth:sanctum')->get('/auth/me', [AuthController::class, 'me']);
 
+Route::get('/public/branches', [PublicBranchesController::class, 'index']);
 Route::get('/public/services', [PublicSiteController::class, 'services']);
 Route::get('/public/booking/availability', [PublicSiteController::class, 'availability']);
 Route::get('/public/booking/closed-days', [PublicSiteController::class, 'closedDays']);
@@ -54,7 +57,19 @@ Route::middleware(['auth:sanctum', EnsureAdmin::class])->group(function () {
     Route::post('/admin/closed-days', [AdminClosedDaysController::class, 'store']);
     Route::delete('/admin/closed-days/{closedDate}', [AdminClosedDaysController::class, 'destroy']);
 
-    Route::post('/admin/translate', [AdminTranslateController::class, 'translate']);
+    Route::get('/admin/branches', [AdminBranchesController::class, 'index']);
+    Route::post('/admin/branches', [AdminBranchesController::class, 'store']);
+    Route::patch('/admin/branches/{branchId}', [AdminBranchesController::class, 'patch']);
+    Route::delete('/admin/branches/{branchId}', [AdminBranchesController::class, 'destroy']);
+    Route::put('/admin/branches/{branchId}/hours', [AdminBranchesController::class, 'updateHours']);
+    Route::post('/admin/branches/{branchId}/hero-image', [AdminBranchesController::class, 'uploadHeroImage']);
+    Route::delete('/admin/branches/{branchId}/hero-image', [AdminBranchesController::class, 'deleteHeroImage']);
+
+    Route::get('/admin/social-accounts', [AdminSocialAccountsController::class, 'index']);
+    Route::post('/admin/social-accounts', [AdminSocialAccountsController::class, 'store']);
+    Route::patch('/admin/social-accounts/{accountId}', [AdminSocialAccountsController::class, 'patch']);
+    Route::delete('/admin/social-accounts/{accountId}', [AdminSocialAccountsController::class, 'destroy']);
+    Route::post('/admin/social-accounts/reorder', [AdminSocialAccountsController::class, 'reorder']);
 
     Route::get('/admin/services', [AdminServicesController::class, 'index']);
     Route::post('/admin/services', [AdminServicesController::class, 'store']);
@@ -74,10 +89,4 @@ Route::middleware(['auth:sanctum', EnsureAdmin::class])->group(function () {
     Route::put('/admin/settings/logo', [SiteSettingsController::class, 'uploadLogo']);
     Route::delete('/admin/settings/logo', [SiteSettingsController::class, 'deleteLogo']);
     Route::put('/admin/settings/brand-wordmark', [SiteSettingsController::class, 'brandWordmark']);
-    Route::get('/admin/settings/branch-contact/{branchId}', [SiteSettingsController::class, 'getBranchContact']);
-    Route::put('/admin/settings/branch-contact/{branchId}', [SiteSettingsController::class, 'setBranchContact']);
-    Route::put('/admin/settings/branch-hours/{branchId}', [SiteSettingsController::class, 'setBranchHours']);
-    Route::put('/admin/settings/branch-social/{branchId}', [SiteSettingsController::class, 'setBranchSocial']);
-    Route::post('/admin/settings/branch-section/{branchId}', [SiteSettingsController::class, 'uploadBranchSection']);
-    Route::delete('/admin/settings/branch-section/{branchId}', [SiteSettingsController::class, 'deleteBranchSection']);
 });

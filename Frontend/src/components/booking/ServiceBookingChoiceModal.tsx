@@ -3,14 +3,12 @@
 import { useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CalendarDays, MessageCircle, X, Clock } from "lucide-react";
-import { isRTL, localeTags } from "@/lib/i18n/config";
-import type { Dictionary, Locale, Service } from "@/types";
+import type { SiteText, Service } from "@/types";
 
 type Props = {
   open: boolean;
   service: Service | null;
-  locale: Locale;
-  copy: Dictionary["booking"];
+  copy: SiteText["booking"];
   minutesLabel: string;
   onClose: () => void;
   onBookWebsite: () => void;
@@ -20,15 +18,12 @@ type Props = {
 export function ServiceBookingChoiceModal({
   open,
   service,
-  locale,
   copy,
   minutesLabel,
   onClose,
   onBookWebsite,
   onBookWhatsApp,
 }: Props) {
-  const rtl = isRTL(locale);
-
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -49,7 +44,7 @@ export function ServiceBookingChoiceModal({
 
   if (!service) return null;
 
-  const serviceName = service.name[locale];
+  const serviceName = service.name;
 
   return (
     <AnimatePresence>
@@ -59,77 +54,71 @@ export function ServiceBookingChoiceModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          onClick={onClose}
         >
-          <button
-            type="button"
-            className="absolute inset-0 bg-black/85 backdrop-blur-md"
-            aria-label={copy.bookChoiceClose}
-            onClick={onClose}
+          <motion.div
+            className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
           />
+
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-labelledby="service-booking-choice-title"
-            dir={rtl ? "rtl" : "ltr"}
-            lang={localeTags[locale]}
-            initial={{ scale: 0.94, opacity: 0, y: 12 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.96, opacity: 0 }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="relative w-full max-w-md border border-gold/35 bg-gradient-to-b from-secondary-dark to-primary-dark p-6 shadow-[0_0_60px_rgba(198,167,106,0.12)] sm:p-8"
+            aria-labelledby="booking-choice-title"
+            className="relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-gold/25 bg-[#101010] shadow-[0_32px_80px_rgba(0,0,0,0.65)]"
+            initial={{ opacity: 0, scale: 0.94, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={onClose}
-              className={`absolute top-4 rounded-lg p-2 text-light/45 transition hover:bg-white/5 hover:text-gold ${rtl ? "left-4" : "right-4"}`}
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-light/40 transition hover:bg-white/5 hover:text-light"
               aria-label={copy.bookChoiceClose}
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4" />
             </button>
 
-            <h2
-              id="service-booking-choice-title"
-              className={`font-heading text-xl font-bold text-light pe-10 ${rtl ? "text-end" : "text-start"}`}
-            >
-              {copy.bookChoiceTitle}
-            </h2>
-            <p
-              className={`mt-2 text-sm leading-relaxed text-light/55 ${rtl ? "text-end" : "text-start"}`}
-            >
-              {copy.bookChoiceSubtitle}
-            </p>
-
-            <div className="mt-5 border border-gold/20 bg-primary-dark/60 p-4">
-              <p className="font-heading text-lg font-bold text-gold">{serviceName}</p>
-              <div
-                className={`mt-2 flex flex-wrap items-center gap-3 text-sm text-light/55 ${rtl ? "justify-end" : ""}`}
+            <div className="border-b border-white/8 px-6 pb-5 pt-6">
+              <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-gold/70">
+                {copy.bookChoiceTitle}
+              </p>
+              <h2
+                id="booking-choice-title"
+                className="mt-2 font-heading text-2xl font-bold text-light"
               >
-                <span className="font-semibold tabular-nums text-gold/90">
-                  {service.currency}
-                  {service.price}
+                {serviceName}
+              </h2>
+              <p className="mt-2 text-sm text-light/55">{copy.bookChoiceSubtitle}</p>
+              <div className="mt-4 flex items-center gap-2 text-xs text-light/45">
+                <Clock className="h-3.5 w-3.5" />
+                <span>
+                  {service.duration} {minutesLabel}
                 </span>
                 <span className="text-light/25">·</span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5" aria-hidden />
-                  {service.duration} {minutesLabel}
+                <span className="text-gold/90">
+                  {service.currency}
+                  {service.price}
                 </span>
               </div>
             </div>
 
-            <div className="mt-6 space-y-3">
+            <div className="space-y-3 p-6">
               <button
                 type="button"
                 onClick={onBookWebsite}
-                className="group flex w-full items-center gap-4 border border-gold/50 bg-gold/15 p-4 text-start transition hover:bg-gold/25"
+                className="flex w-full items-center gap-4 rounded-xl border border-gold/30 bg-gold/10 px-4 py-4 text-left transition hover:border-gold/50 hover:bg-gold/15"
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-gold/10 text-gold">
-                  <CalendarDays className="h-5 w-5" strokeWidth={1.75} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-gold">
+                <CalendarDays className="h-5 w-5 shrink-0 text-gold" />
+                <span>
+                  <span className="block text-sm font-semibold text-light">
                     {copy.bookViaWebsite}
                   </span>
-                  <span className="mt-0.5 block text-xs text-light/50">
+                  <span className="mt-0.5 block text-xs text-light/45">
                     {copy.bookViaWebsiteHint}
                   </span>
                 </span>
@@ -138,16 +127,14 @@ export function ServiceBookingChoiceModal({
               <button
                 type="button"
                 onClick={onBookWhatsApp}
-                className="group flex w-full items-center gap-4 border border-white/12 bg-white/[0.03] p-4 text-start transition hover:border-gold/30 hover:bg-white/[0.05]"
+                className="flex w-full items-center gap-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 text-left transition hover:border-emerald-500/30 hover:bg-emerald-500/5"
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-emerald-400/90">
-                  <MessageCircle className="h-5 w-5" strokeWidth={1.75} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-light">
+                <MessageCircle className="h-5 w-5 shrink-0 text-emerald-400" />
+                <span>
+                  <span className="block text-sm font-semibold text-light">
                     {copy.bookViaWhatsApp}
                   </span>
-                  <span className="mt-0.5 block text-xs text-light/50">
+                  <span className="mt-0.5 block text-xs text-light/45">
                     {copy.bookViaWhatsAppHint}
                   </span>
                 </span>

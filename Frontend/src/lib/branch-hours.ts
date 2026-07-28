@@ -1,81 +1,70 @@
-import type { Branch, Locale } from "@/types";
-import type { SiteSettings } from "@/lib/api/site-settings";
+import type { Branch, OperatingHourDay, PublicBranch } from "@/types";
+import { isPublicBranch } from "@/lib/branch-contact";
+import { operatingHourDayLabel } from "@/lib/api/branches-public";
 
-export type BranchHoursRecord = Record<Locale, string>;
+export type BranchHoursRecord = string;
 
-const LOCALES: Locale[] = ["en", "ar", "fr", "nl", "tr"];
-
-export function emptyHoursRecord(): BranchHoursRecord {
-  return { en: "", ar: "", fr: "", nl: "", tr: "" };
+export function hoursFromBranch(branch: Branch | PublicBranch): BranchHoursRecord {
+  if (isPublicBranch(branch)) return branch.hours_display;
+  return branch.hours;
 }
 
-export function hoursFromBranch(branch: Branch): BranchHoursRecord {
-  return { ...branch.hours };
+export function resolveBranchHours(branch: Branch | PublicBranch): string {
+  return hoursFromBranch(branch);
 }
 
-export function parseBranchHoursMap(raw: unknown): Record<string, Partial<BranchHoursRecord>> {
-  const out: Record<string, Partial<BranchHoursRecord>> = {};
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
-  for (const [bid, v] of Object.entries(raw)) {
-    if (!v || typeof v !== "object" || Array.isArray(v)) continue;
-    const o = v as Record<string, unknown>;
-    const rec: Partial<BranchHoursRecord> = {};
-    for (const loc of LOCALES) {
-      const val = o[loc];
-      if (typeof val === "string" && val.trim()) rec[loc] = val.trim();
+export function hoursDraftForBranch(branch: PublicBranch): BranchHoursRecord {
+  return branch.hours_display?.trim() || "";
+}
+
+export function defaultWeeklyHoursDraft(): OperatingHourDay[] {
+  return Array.from({ length: 7 }, (_, day) => ({
+    day_of_week: day,
+    opens_at: day === 0 ? "" : "09:00",
+    closes_at: day === 0 ? "" : "19:00",
+    is_closed: day === 0,
+  }));
+}
+
+export function normalizeWeeklyHours(
+  hours: OperatingHourDay[] | undefined,
+): OperatingHourDay[] {
+  const byDay = new Map(
+    (hours ?? []).map((h) => [h.day_of_week, h] as const),
+  );
+  return Array.from({ length: 7 }, (_, day) => {
+    const row = byDay.get(day);
+    if (!row) {
+      return {
+        day_of_week: day,
+        opens_at: "",
+        closes_at: "",
+        is_closed: true,
+      };
     }
-    if (Object.keys(rec).length > 0) out[bid] = rec;
-  }
-  return out;
+    return {
+      day_of_week: day,
+      opens_at: row.opens_at ?? "",
+      closes_at: row.closes_at ?? "",
+      is_closed: Boolean(row.is_closed),
+    };
+  });
 }
 
-export function hasStoredBranchHours(
-  settings: SiteSettings | null | undefined,
-  branchId: string,
-): boolean {
-  const h = settings?.branch_hours?.[branchId];
-  if (!h) return false;
-  return LOCALES.some((loc) => Boolean(h[loc]?.trim()));
+export type WeeklyHoursPayloadDay = {
+  day_of_week: number;
+  opens_at: string | null;
+  closes_at: string | null;
+  is_closed: boolean;
+};
+
+export function weeklyHoursToPayload(days: OperatingHourDay[]): WeeklyHoursPayloadDay[] {
+  return normalizeWeeklyHours(days).map((d) => ({
+    day_of_week: d.day_of_week,
+    opens_at: d.is_closed ? null : d.opens_at || null,
+    closes_at: d.is_closed ? null : d.closes_at || null,
+    is_closed: d.is_closed,
+  }));
 }
 
-export function resolveBranchHours(
-  branch: Branch,
-  settings: SiteSettings | null | undefined,
-  locale: Locale,
-): string {
-  const stored = settings?.branch_hours?.[branch.id];
-  if (stored) {
-    const preferred = stored[locale]?.trim();
-    if (preferred) return preferred;
-    const en = stored.en?.trim();
-    if (en) return en;
-    for (const loc of LOCALES) {
-      const t = stored[loc]?.trim();
-      if (t) return t;
-    }
-  }
-  return branch.hours[locale];
-}
-
-export function hoursDraftForBranch(
-  branch: Branch,
-  settings: SiteSettings | null | undefined,
-): BranchHoursRecord {
-  const stored = settings?.branch_hours?.[branch.id];
-  if (!stored || !hasStoredBranchHours(settings, branch.id)) {
-    return hoursFromBranch(branch);
-  }
-  const draft = emptyHoursRecord();
-  for (const loc of LOCALES) {
-    draft[loc] = stored[loc]?.trim() || branch.hours[loc] || "";
-  }
-  return draft;
-}
-
-export function hoursPayloadFromDraft(draft: BranchHoursRecord): BranchHoursRecord {
-  const out = emptyHoursRecord();
-  for (const loc of LOCALES) {
-    out[loc] = (draft[loc] ?? "").trim();
-  }
-  return out;
-}
+export { operatingHourDayLabel };

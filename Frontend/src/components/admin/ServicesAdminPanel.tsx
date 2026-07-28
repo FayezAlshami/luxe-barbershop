@@ -13,16 +13,7 @@ import {
   type AdminServiceRow,
 } from "@/lib/api/admin-services";
 import { apiAssetUrl } from "@/lib/api/base";
-import { ADMIN_LAYOUT_RTL } from "@/lib/admin/layout-direction";
 import { AdminToast, AdminToastViewport } from "@/components/admin/AdminToast";
-import {
-  AutoTranslateLocaleFields,
-  emptyI18nForm,
-  hasNonEmptyName,
-  i18nFromRow,
-  i18nToPayload,
-  type I18nFormRecord,
-} from "@/components/admin/ServiceLocaleFields";
 import {
   Dialog,
   DialogContent,
@@ -32,38 +23,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ImageFileDropZone } from "@/components/admin/ImageFileDropZone";
-import type { Dictionary } from "@/types";
-import type { Locale } from "@/types";
+import type { SiteText } from "@/types";
 
 type ServicesAdminPanelProps = {
-  copy: Dictionary["admin"]["servicesAdmin"];
-  serviceCopy: Dictionary["services"];
-  shell: Dictionary["admin"]["shell"];
-  locale: Locale;
+  copy: SiteText["admin"]["servicesAdmin"];
+  serviceCopy: SiteText["services"];
+  shell: SiteText["admin"]["shell"];
 };
-
-function serviceLabel(row: AdminServiceRow, loc: Locale): string {
-  const n = row.name;
-  return n[loc] ?? n.en ?? row.id;
-}
 
 function categoryLabel(
   category: (typeof SERVICE_CATEGORIES)[number],
-  serviceCopy: Dictionary["services"],
+  serviceCopy: SiteText["services"],
 ): string {
   return serviceCopy.categories[category];
-}
-
-function firstDescription(
-  d: Record<string, string>,
-  loc: Locale,
-): string {
-  if (d[loc]?.trim()) return d[loc].trim();
-  if (d.en?.trim()) return d.en.trim();
-  for (const v of Object.values(d)) {
-    if (v?.trim()) return v.trim();
-  }
-  return "";
 }
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -83,32 +55,15 @@ function parseDisplayOrderInput(
   return { ok: true, value: n };
 }
 
-const PREVIEW_FALLBACK: Record<Locale, { name: string; description: string }> = {
-  en: {
-    name: "Preview name",
-    description: "Short description appears here.",
-  },
-  ar: {
-    name: "معاينة الاسم",
-    description: "وصف قصير يظهر هنا.",
-  },
-  fr: {
-    name: "Nom d’aperçu",
-    description: "Une courte description s’affiche ici.",
-  },
-  nl: {
-    name: "Voorbeeldnaam",
-    description: "Hier verschijnt een korte beschrijving.",
-  },
-  tr: {
-    name: "Önizleme adı",
-    description: "Burada kısa bir açıklama görünür.",
-  },
+const PREVIEW_FALLBACK = {
+  name: "Preview name",
+  description: "Short description appears here.",
 };
 
 type EditDraft = {
-  names: I18nFormRecord;
-  descriptions: I18nFormRecord;
+  slug: string;
+  name: string;
+  description: string;
   category: (typeof SERVICE_CATEGORIES)[number];
   price: string;
   duration: string;
@@ -120,8 +75,9 @@ type EditDraft = {
 
 function rowToEditDraft(row: AdminServiceRow): EditDraft {
   return {
-    names: i18nFromRow(row.name),
-    descriptions: i18nFromRow(row.description),
+    slug: row.slug,
+    name: row.name,
+    description: row.description,
     category: categoryOrDefault(row),
     price: String(row.price),
     duration: String(row.duration),
@@ -138,13 +94,15 @@ function categoryOrDefault(row: AdminServiceRow): (typeof SERVICE_CATEGORIES)[nu
     : "haircuts";
 }
 
+function serviceLabel(row: AdminServiceRow): string {
+  return row.name.trim() || row.id;
+}
+
 export function ServicesAdminPanel({
   copy,
   serviceCopy,
   shell,
-  locale,
 }: ServicesAdminPanelProps) {
-  const rtl = ADMIN_LAYOUT_RTL;
   const [rows, setRows] = useState<AdminServiceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -160,13 +118,11 @@ export function ServicesAdminPanel({
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const [newId, setNewId] = useState("");
+  const [newSlug, setNewSlug] = useState("");
   const [newCategory, setNewCategory] =
     useState<(typeof SERVICE_CATEGORIES)[number]>("haircuts");
-  const [newNames, setNewNames] = useState<I18nFormRecord>(() => emptyI18nForm());
-  const [newDescriptions, setNewDescriptions] = useState<I18nFormRecord>(() =>
-    emptyI18nForm(),
-  );
+  const [newName, setNewName] = useState("");
+  const [newDescription, setNewDescription] = useState("");
   const [newPrice, setNewPrice] = useState("35");
   const [newCurrency, setNewCurrency] = useState("€");
   const [newDuration, setNewDuration] = useState("30");
@@ -175,8 +131,6 @@ export function ServicesAdminPanel({
   const [newImageFile, setNewImageFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [newTranslationBusy, setNewTranslationBusy] = useState(false);
-  const [editTranslationBusy, setEditTranslationBusy] = useState(false);
 
   useEffect(() => {
     if (!newImageFile) {
@@ -231,18 +185,16 @@ export function ServicesAdminPanel({
   function beginEdit(row: AdminServiceRow) {
     setEditingId(row.id);
     setEditDraft(rowToEditDraft(row));
-    setEditTranslationBusy(false);
   }
 
   function cancelEdit() {
     setEditingId(null);
     setEditDraft(null);
-    setEditTranslationBusy(false);
   }
 
   async function saveEdit() {
-    if (!editingId || !editDraft || editTranslationBusy) return;
-    if (!hasNonEmptyName(editDraft.names)) {
+    if (!editingId || !editDraft) return;
+    if (!editDraft.name.trim()) {
       showToast(copy.validationName, "error");
       return;
     }
@@ -262,10 +214,15 @@ export function ServicesAdminPanel({
       showToast(copy.displayOrderInvalid, "error");
       return;
     }
+    if (!editDraft.slug.trim() || !SLUG_RE.test(editDraft.slug.trim())) {
+      showToast(copy.idInvalid, "error");
+      return;
+    }
     setSavingId(editingId);
     const result = await patchAdminService(editingId, {
-      name: i18nToPayload(editDraft.names),
-      description: i18nToPayload(editDraft.descriptions),
+      slug: editDraft.slug.trim(),
+      name: editDraft.name.trim(),
+      description: editDraft.description.trim(),
       category: editDraft.category,
       price,
       duration,
@@ -315,10 +272,10 @@ export function ServicesAdminPanel({
   }
 
   function resetNewServiceForm() {
-    setNewId("");
+    setNewSlug("");
     setNewCategory("haircuts");
-    setNewNames(emptyI18nForm());
-    setNewDescriptions(emptyI18nForm());
+    setNewName("");
+    setNewDescription("");
     setNewPrice("35");
     setNewCurrency("€");
     setNewDuration("30");
@@ -328,9 +285,8 @@ export function ServicesAdminPanel({
   }
 
   async function submitNewService() {
-    if (newTranslationBusy) return;
-    const id = newId.trim().toLowerCase().replace(/\s+/g, "-");
-    if (!SLUG_RE.test(id)) {
+    const slug = newSlug.trim().toLowerCase().replace(/\s+/g, "-");
+    if (!SLUG_RE.test(slug)) {
       showToast(copy.idInvalid, "error");
       return;
     }
@@ -345,7 +301,7 @@ export function ServicesAdminPanel({
       showToast(copy.createFailed, "error");
       return;
     }
-    if (!hasNonEmptyName(newNames)) {
+    if (!newName.trim()) {
       showToast(copy.validationName, "error");
       return;
     }
@@ -360,10 +316,10 @@ export function ServicesAdminPanel({
     }
     setCreating(true);
     const created = await createAdminService({
-      id,
+      slug,
       category: newCategory,
-      name: i18nToPayload(newNames),
-      description: i18nToPayload(newDescriptions),
+      name: newName.trim(),
+      description: newDescription.trim(),
       price,
       currency: newCurrency,
       duration,
@@ -389,21 +345,15 @@ export function ServicesAdminPanel({
     showToast(
       uploadOk
         ? copy.createSuccess
-        : `${copy.createSuccess} — ${copy.saveFailed}`,
+        : `${copy.createSuccess}: ${copy.saveFailed}`,
       "success",
     );
     resetNewServiceForm();
     await load();
   }
 
-  const previewName =
-    (newNames[locale]?.trim() ||
-      newNames.en?.trim() ||
-      PREVIEW_FALLBACK[locale].name);
-  const previewDesc =
-    (newDescriptions[locale]?.trim() ||
-      newDescriptions.en?.trim() ||
-      PREVIEW_FALLBACK[locale].description);
+  const previewName = newName.trim() || PREVIEW_FALLBACK.name;
+  const previewDesc = newDescription.trim() || PREVIEW_FALLBACK.description;
   const previewImg = previewUrl ?? defaultNewServiceImageUrl();
   const previewPrice = Number(newPrice);
   const previewDuration = Math.round(Number(newDuration));
@@ -412,7 +362,7 @@ export function ServicesAdminPanel({
     ? rows.find((r) => r.id === deleteTargetId)
     : undefined;
   const deleteTargetLabel = deleteRow
-    ? serviceLabel(deleteRow, locale)
+    ? serviceLabel(deleteRow)
     : (deleteTargetId ?? "");
 
   if (loading) {
@@ -424,7 +374,7 @@ export function ServicesAdminPanel({
   }
 
   return (
-    <div className={rtl ? "text-end" : "text-start"}>
+    <div className="text-start">
       {toast ? (
         <AdminToastViewport>
           <AdminToast
@@ -513,8 +463,8 @@ export function ServicesAdminPanel({
               </span>
               <input
                 type="text"
-                value={newId}
-                onChange={(e) => setNewId(e.target.value)}
+                value={newSlug}
+                onChange={(e) => setNewSlug(e.target.value)}
                 placeholder={copy.serviceIdHint}
                 autoComplete="off"
                 className="w-full rounded-xl border border-white/12 bg-[#0a0a0a] px-4 py-2.5 font-mono text-sm text-light placeholder:text-light/28 outline-none focus:border-gold/40 focus:ring-1 focus:ring-gold/20"
@@ -540,33 +490,29 @@ export function ServicesAdminPanel({
                 ))}
               </select>
             </label>
-            <AutoTranslateLocaleFields
-              formKey="new-service"
-              names={newNames}
-              descriptions={newDescriptions}
-              onNamesChange={setNewNames}
-              onDescriptionsChange={setNewDescriptions}
-              referenceLocale={locale}
-              nameLabel={copy.nameLabel}
-              descriptionLabel={copy.descriptionLabel}
-              translationsHeading={copy.translationsHeading}
-              sourceLanguageLabel={copy.sourceLanguageLabel}
-              autoTranslating={copy.autoTranslating}
-              translationsEditable={copy.translationsEditable}
-              syncFromSource={copy.syncFromSource}
-              lockedHint={copy.lockedHint}
-              suspiciousHint={copy.suspiciousHint}
-              fixAllTranslations={copy.fixAllTranslations}
-              fixingAllTranslations={copy.fixingAllTranslations}
-              onTranslateError={() => showToast(copy.translateFailed, "error")}
-              onFixAllResult={(fixed) =>
-                showToast(
-                  fixed ? copy.fixAllTranslationsDone : copy.fixAllTranslationsNone,
-                  "success",
-                )
-              }
-              onBusyChange={setNewTranslationBusy}
-            />
+            <label className="block">
+              <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-light/40">
+                {copy.nameLabel}
+              </span>
+              <input
+                type="text"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                autoComplete="off"
+                className="w-full rounded-xl border border-white/12 bg-[#0a0a0a] px-4 py-2.5 text-sm text-light outline-none focus:border-gold/40 focus:ring-1 focus:ring-gold/20"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-light/40">
+                {copy.descriptionLabel}
+              </span>
+              <textarea
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
+                rows={3}
+                className="w-full resize-y rounded-xl border border-white/12 bg-[#0a0a0a] px-4 py-2.5 text-sm leading-relaxed text-light outline-none focus:border-gold/40 focus:ring-1 focus:ring-gold/20"
+              />
+            </label>
             <div className="flex flex-wrap gap-4">
               <label className="flex flex-col gap-1.5 text-xs text-light/50">
                 <span>{copy.price}</span>
@@ -651,7 +597,7 @@ export function ServicesAdminPanel({
             </label>
             <button
               type="button"
-              disabled={creating || newTranslationBusy}
+              disabled={creating}
               onClick={() => void submitNewService()}
               className="mt-2 w-full rounded-xl border border-gold/50 bg-gold/[0.16] py-3 text-xs font-bold uppercase tracking-wider text-gold transition hover:bg-gold/[0.24] disabled:opacity-45 sm:w-auto sm:px-10"
             >
@@ -686,11 +632,11 @@ export function ServicesAdminPanel({
               </p>
               <div className="mt-4 flex flex-wrap items-baseline gap-2 border-t border-white/[0.06] pt-4">
                 <span className="font-heading text-2xl font-bold tabular-nums text-gold">
-                  {Number.isFinite(previewPrice) ? previewPrice.toFixed(2) : "—"}{" "}
+                  {Number.isFinite(previewPrice) ? previewPrice.toFixed(2) : "N/A"}{" "}
                   {newCurrency}
                 </span>
                 <span className="text-xs text-light/40">
-                  · {Number.isFinite(previewDuration) ? previewDuration : "—"}{" "}
+                  · {Number.isFinite(previewDuration) ? previewDuration : "N/A"}{" "}
                   {serviceCopy.minutes}
                 </span>
                 {newPopular ? (
@@ -709,7 +655,7 @@ export function ServicesAdminPanel({
           const rawImg = row.image || row.image_url;
           const img = rawImg ? (apiAssetUrl(rawImg) ?? rawImg) : null;
           const isEditing = editingId === row.id;
-          const descPreview = firstDescription(row.description, locale);
+          const descPreview = row.description.trim();
 
           return (
             <li
@@ -733,7 +679,7 @@ export function ServicesAdminPanel({
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center text-xs text-light/35">
-                        —
+                        N/A
                       </div>
                     )}
                   </div>
@@ -754,10 +700,13 @@ export function ServicesAdminPanel({
                     {!isEditing ? (
                       <div className="min-w-0 space-y-2">
                         <h2 className="font-heading text-xl font-bold text-gold">
-                          {serviceLabel(row, locale)}
+                          {serviceLabel(row)}
                         </h2>
                         <p className="font-mono text-xs text-light/40">
                           {row.id}
+                        </p>
+                        <p className="font-mono text-[10px] text-light/30">
+                          slug: {row.slug}
                         </p>
                         <span className="inline-block rounded-md border border-white/10 bg-black/25 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-light/45">
                           {categoryLabel(categoryOrDefault(row), serviceCopy)}
@@ -826,43 +775,51 @@ export function ServicesAdminPanel({
                   {isEditing && editDraft ? (
                     <div className="space-y-4 border-t border-white/[0.06] pt-4">
                       <p className="font-mono text-xs text-light/40">{row.id}</p>
-                      <AutoTranslateLocaleFields
-                        formKey={editingId ?? undefined}
-                        names={editDraft.names}
-                        descriptions={editDraft.descriptions}
-                        onNamesChange={(n) =>
-                          setEditDraft((d) => (d ? { ...d, names: n } : null))
-                        }
-                        onDescriptionsChange={(dsc) =>
-                          setEditDraft((d) =>
-                            d ? { ...d, descriptions: dsc } : null,
-                          )
-                        }
-                        referenceLocale={locale}
-                        nameLabel={copy.nameLabel}
-                        descriptionLabel={copy.descriptionLabel}
-                        translationsHeading={copy.translationsHeading}
-                        sourceLanguageLabel={copy.sourceLanguageLabel}
-                        autoTranslating={copy.autoTranslating}
-                        translationsEditable={copy.translationsEditable}
-                        syncFromSource={copy.syncFromSource}
-                        lockedHint={copy.lockedHint}
-                        suspiciousHint={copy.suspiciousHint}
-                        fixAllTranslations={copy.fixAllTranslations}
-                        fixingAllTranslations={copy.fixingAllTranslations}
-                        onTranslateError={() =>
-                          showToast(copy.translateFailed, "error")
-                        }
-                        onFixAllResult={(fixed) =>
-                          showToast(
-                            fixed
-                              ? copy.fixAllTranslationsDone
-                              : copy.fixAllTranslationsNone,
-                            "success",
-                          )
-                        }
-                        onBusyChange={setEditTranslationBusy}
-                      />
+                      <label className="block">
+                        <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-light/40">
+                          {copy.serviceId}
+                        </span>
+                        <input
+                          type="text"
+                          value={editDraft.slug}
+                          onChange={(e) =>
+                            setEditDraft((d) =>
+                              d ? { ...d, slug: e.target.value } : null,
+                            )
+                          }
+                          className="w-full rounded-xl border border-white/12 bg-[#0a0a0a] px-4 py-2.5 font-mono text-sm text-light outline-none focus:border-gold/40"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-light/40">
+                          {copy.nameLabel}
+                        </span>
+                        <input
+                          type="text"
+                          value={editDraft.name}
+                          onChange={(e) =>
+                            setEditDraft((d) =>
+                              d ? { ...d, name: e.target.value } : null,
+                            )
+                          }
+                          className="w-full rounded-xl border border-white/12 bg-[#0a0a0a] px-4 py-2.5 text-sm text-light outline-none focus:border-gold/40"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-light/40">
+                          {copy.descriptionLabel}
+                        </span>
+                        <textarea
+                          value={editDraft.description}
+                          onChange={(e) =>
+                            setEditDraft((d) =>
+                              d ? { ...d, description: e.target.value } : null,
+                            )
+                          }
+                          rows={3}
+                          className="w-full resize-y rounded-xl border border-white/12 bg-[#0a0a0a] px-4 py-2.5 text-sm leading-relaxed text-light outline-none focus:border-gold/40"
+                        />
+                      </label>
                       <label className="block">
                         <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-light/40">
                           {copy.category}
@@ -990,7 +947,7 @@ export function ServicesAdminPanel({
                       <div className="flex flex-wrap gap-3 pt-2">
                         <button
                           type="button"
-                          disabled={savingId === row.id || editTranslationBusy}
+                          disabled={savingId === row.id}
                           onClick={() => void saveEdit()}
                           className="rounded-xl border border-gold/45 bg-gold/[0.14] px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-gold transition hover:bg-gold/25 disabled:opacity-40"
                         >

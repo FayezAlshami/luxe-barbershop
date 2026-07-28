@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Services\AppointmentBroadcastService;
+use App\Services\BookingAvailabilityService;
 use App\Services\BookingService;
 use App\Services\CatalogService;
-use App\Services\ClosedDayService;
 use App\Support\AppointmentPresenter;
+use App\Support\PublicContentCache;
+use App\Support\PublicJsonResponse;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,13 +18,18 @@ class PublicSiteController extends Controller
     public function __construct(
         private readonly CatalogService $catalog,
         private readonly BookingService $booking,
-        private readonly ClosedDayService $closedDays,
+        private readonly BookingAvailabilityService $availability,
         private readonly AppointmentBroadcastService $broadcast,
     ) {}
 
     public function services(): JsonResponse
     {
-        return response()->json($this->catalog->publicList());
+        return PublicJsonResponse::cached(
+            PublicContentCache::GROUP_SERVICES,
+            'list',
+            config('barber.cache.ttl.services'),
+            fn () => $this->catalog->publicList(),
+        );
     }
 
     public function availability(Request $request): JsonResponse
@@ -30,16 +37,29 @@ class PublicSiteController extends Controller
         $from = $request->query('from') ? Carbon::parse($request->query('from')) : null;
         $days = (int) $request->query('days', 14);
         $duration = (int) $request->query('duration', 30);
+        $fromKey = ($from ?? Carbon::today())->toDateString();
+        $cacheKey = "availability:{$fromKey}:{$days}:{$duration}";
 
-        return response()->json($this->booking->availabilityForRange($from, $days, $duration));
+        return PublicJsonResponse::cached(
+            PublicContentCache::GROUP_BOOKING,
+            $cacheKey,
+            config('barber.cache.ttl.booking_availability'),
+            fn () => $this->booking->availabilityForRange($from, $days, $duration),
+        )->header('Cache-Control', 'private, no-store, no-cache');
     }
 
     public function closedDays(Request $request): JsonResponse
     {
         $from = $request->query('from') ? Carbon::parse($request->query('from')) : Carbon::today();
         $days = (int) $request->query('days', 60);
+        $cacheKey = 'closed:'.$from->toDateString().':'.$days;
 
-        return response()->json(['dates' => $this->closedDays->publicDates($from, $days)]);
+        return PublicJsonResponse::cached(
+            PublicContentCache::GROUP_CLOSED_DAYS,
+            $cacheKey,
+            config('barber.cache.ttl.closed_days'),
+            fn () => ['dates' => $this->availability->publicClosedDates($from, $days)],
+        );
     }
 
     public function nearest(Request $request): JsonResponse
@@ -51,13 +71,23 @@ class PublicSiteController extends Controller
         if (! is_array($extra)) {
             $extra = [$extra];
         }
+        $fromKey = ($from ?? Carbon::tomorrow())->toDateString();
+        $extraKey = implode(',', $extra);
+        $cacheKey = "nearest:{$data['service_id']}:{$fromKey}:{$duration}:{$extraKey}";
 
-        $slot = $this->booking->nearestAvailable($data['service_id'], $extra, $from, $duration);
-        if (! $slot) {
-            return response()->json(['found' => false]);
-        }
+        return PublicJsonResponse::cached(
+            PublicContentCache::GROUP_BOOKING,
+            $cacheKey,
+            config('barber.cache.ttl.booking_nearest'),
+            function () use ($data, $extra, $from, $duration) {
+                $slot = $this->booking->nearestAvailable($data['service_id'], $extra, $from, $duration);
+                if (! $slot) {
+                    return ['found' => false];
+                }
 
-        return response()->json(['found' => true, ...$slot]);
+                return ['found' => true, ...$slot];
+            },
+        )->header('Cache-Control', 'private, no-store, no-cache');
     }
 
     public function createBooking(Request $request): JsonResponse
@@ -77,26 +107,27 @@ class PublicSiteController extends Controller
             $data['time_slot']
         );
 
-        $serviceIds = array_column($apt->services_snapshot_json ?? [], 'id');
+        $presented = AppointmentPresenter::toArray($apt);
+        $serviceIds = array_column($presented['services'], 'id');
 
-        app()->terminating(function () use ($apt, $serviceIds) {
+        app()->terminating(function () use ($presented, $serviceIds) {
             $this->broadcast->broadcastAppointmentCreated([
                 'type' => 'appointment_created',
-                'id' => $apt->id,
-                'service_id' => $apt->service_id,
+                'id' => $presented['id'],
+                'service_id' => $presented['service_id'],
                 'service_ids' => $serviceIds,
-                'booking_date' => $apt->booking_date->toDateString(),
-                'time_slot' => $apt->time_slot,
-                'confirmation_code' => $apt->confirmation_code,
-                'source' => $apt->source,
+                'booking_date' => $presented['booking_date'],
+                'time_slot' => $presented['time_slot'],
+                'confirmation_code' => $presented['confirmation_code'],
+                'source' => $presented['source'],
             ]);
         });
 
-        return response()->json([
-            'confirmation_code' => $apt->confirmation_code,
-            'booking_date' => $apt->booking_date->toDateString(),
-            'time_slot' => $apt->time_slot,
-            'service_id' => $apt->service_id,
+        return PublicJsonResponse::fresh([
+            'confirmation_code' => $presented['confirmation_code'],
+            'booking_date' => $presented['booking_date'],
+            'time_slot' => $presented['time_slot'],
+            'service_id' => $presented['service_id'],
             'service_ids' => $serviceIds,
         ]);
     }

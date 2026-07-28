@@ -3,7 +3,7 @@ import { getAdminToken } from "@/lib/admin/auth-storage";
 
 export type AdminAppointmentServiceSnapshot = {
   id: string;
-  name: Record<string, string>;
+  name: string;
   price: number;
   duration: number;
 };
@@ -11,7 +11,7 @@ export type AdminAppointmentServiceSnapshot = {
 export type AdminAppointmentRow = {
   id: string;
   service_id: string | null;
-  service_name?: Record<string, string> | null;
+  service_name?: string | null;
   /** All services on this booking (length > 1 for multi-service bookings). */
   services?: AdminAppointmentServiceSnapshot[] | null;
   booking_date: string;
@@ -79,7 +79,15 @@ export async function fetchAdminAppointments(params?: {
       confirmed_count?: number;
       cancelled_count?: number;
     };
-    const items = Array.isArray(data.items) ? data.items : [];
+    const rawItems = Array.isArray(data.items) ? data.items : [];
+    const items = rawItems.map((row) => ({
+      ...row,
+      service_name: row.service_name ?? "",
+      services: row.services?.map((s) => ({
+        ...s,
+        name: s.name ?? "",
+      })),
+    }));
     return {
       ok: true,
       page: {

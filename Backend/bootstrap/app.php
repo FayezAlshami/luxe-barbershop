@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(HandleCors::class);
+        $middleware->append(\App\Http\Middleware\PreventSensitiveCaching::class);
         $middleware->redirectGuestsTo(fn (Request $request) => null);
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureAdmin::class,

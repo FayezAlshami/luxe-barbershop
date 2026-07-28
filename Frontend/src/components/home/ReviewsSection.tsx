@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence, useInView } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
-import type { Dictionary } from "@/types";
+import type { SiteText } from "@/types";
 
 interface ReviewImage {
   id: string;
@@ -15,7 +15,7 @@ interface ReviewImage {
 }
 
 interface ReviewsSectionProps {
-  dict: Dictionary;
+  reviewsCopy: SiteText["reviews"];
   reviews: ReviewImage[];
 }
 
@@ -262,7 +262,7 @@ function ReviewCarousel({ images }: { images: ReviewImage[] }) {
 }
 
 /* ── Main Section ─────────────────────────────────────── */
-export function ReviewsSection({ dict, reviews }: ReviewsSectionProps) {
+export function ReviewsSection({ reviewsCopy, reviews }: ReviewsSectionProps) {
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { once: true, margin: "-100px" });
 
@@ -287,12 +287,12 @@ export function ReviewsSection({ dict, reviews }: ReviewsSectionProps) {
         {/* Header */}
         <div className="text-center mb-12 md:mb-16">
           <motion.h2
-            className="font-heading text-4xl md:text-5xl font-bold text-light gold-underline gold-underline-center"
+            className="font-heading text-4xl md:text-5xl font-bold text-light"
             initial={{ opacity: 0, y: 20 }}
             animate={inView ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.6, delay: 0.1 }}
           >
-            {dict.reviews.title}
+            {reviewsCopy.title}
           </motion.h2>
 
           <motion.p
@@ -301,7 +301,7 @@ export function ReviewsSection({ dict, reviews }: ReviewsSectionProps) {
             animate={inView ? { opacity: 1 } : {}}
             transition={{ duration: 0.6, delay: 0.2 }}
           >
-            {dict.reviews.subtitle}
+            {reviewsCopy.subtitle}
           </motion.p>
 
           {/* ── Stars + Rating ── */}
@@ -323,7 +323,7 @@ export function ReviewsSection({ dict, reviews }: ReviewsSectionProps) {
               <span className="font-heading text-5xl font-bold text-gold leading-none">
                 <CountUp target={RATING} inView={inView} />
               </span>
-              <span className="text-light/40 text-lg font-medium">{dict.reviews.outOf}</span>
+              <span className="text-light/40 text-lg font-medium">{reviewsCopy.outOf}</span>
             </motion.div>
 
             {/* Google badge */}
@@ -352,7 +352,7 @@ export function ReviewsSection({ dict, reviews }: ReviewsSectionProps) {
                   fill="#EA4335"
                 />
               </svg>
-              <span className="text-light/50 text-xs tracking-wider">{dict.reviews.basedOn}</span>
+              <span className="text-light/50 text-xs tracking-wider">{reviewsCopy.basedOn}</span>
             </motion.div>
           </div>
         </div>

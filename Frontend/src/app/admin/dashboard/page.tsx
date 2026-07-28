@@ -1,28 +1,18 @@
 import { AdminDashboardHome } from "@/components/admin/AdminDashboardHome";
-import { getDictionary } from "@/lib/i18n/get-dictionary";
-import type { Locale } from "@/types";
+import { siteText } from "@/lib/site-text";
 
-export default async function AdminDashboardPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale } = await params;
-  const valid = locale as Locale;
-  const dict = await getDictionary(valid);
-
+export default function AdminDashboardPage() {
   return (
     <AdminDashboardHome
-      dashboard={dict.admin.dashboard}
+      dashboard={siteText.admin.dashboard}
       shell={{
-        navOurWork: dict.admin.shell.navOurWork,
-        navAppointments: dict.admin.shell.navAppointments,
-        navServices: dict.admin.shell.navServices,
-        navSettings: dict.admin.shell.navSettings,
-        navStatistics: dict.admin.shell.navStatistics,
-        navReviews: dict.admin.shell.navReviews,
+        navOurWork: siteText.admin.shell.navOurWork,
+        navAppointments: siteText.admin.shell.navAppointments,
+        navServices: siteText.admin.shell.navServices,
+        navSettings: siteText.admin.shell.navSettings,
+        navStatistics: siteText.admin.shell.navStatistics,
+        navReviews: siteText.admin.shell.navReviews,
       }}
-      locale={valid}
     />
   );
 }

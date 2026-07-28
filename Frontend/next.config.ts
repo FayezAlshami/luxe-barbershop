@@ -28,6 +28,9 @@ function normalizeBasePath(raw: string | undefined): string | undefined {
 
 const basePath = normalizeBasePath(process.env.NEXT_PUBLIC_BASE_PATH);
 
+const oneYear = "public, max-age=31536000, immutable";
+const oneWeek = "public, max-age=604800, must-revalidate";
+
 /** Optional: comma-separated hostnames for next/image (production API URLs under /static/...). */
 const extraImageHosts =
   process.env.NEXT_PUBLIC_IMAGE_HOSTS?.split(",")
@@ -43,6 +46,22 @@ const nextConfig: NextConfig = {
   output: "standalone", // production artifact for GitHub Actions → VPS
   allowedDevOrigins: ["*.*.*.*", ...envOrigins],
   devIndicators: false,
+  async headers() {
+    return [
+      {
+        source: "/_next/static/:path*",
+        headers: [{ key: "Cache-Control", value: oneYear }],
+      },
+      {
+        source: "/photo/:path*",
+        headers: [{ key: "Cache-Control", value: oneWeek }],
+      },
+      {
+        source: "/fonts/:path*",
+        headers: [{ key: "Cache-Control", value: oneYear }],
+      },
+    ];
+  },
   async rewrites() {
     return [
       {

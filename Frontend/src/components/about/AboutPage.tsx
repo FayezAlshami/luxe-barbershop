@@ -9,17 +9,10 @@ import {
   useSpring,
 } from "framer-motion";
 import { MapPin, ArrowUpRight, Scissors } from "lucide-react";
-import { branches } from "@/lib/data/branches";
 import { resolveBranchHours } from "@/lib/branch-hours";
 import { GLOBAL_TIKTOK } from "@/lib/social";
-import {
-  fetchPublicSiteSettingsClient,
-  SITE_SETTINGS_UPDATED_EVENT,
-  type SiteSettings,
-} from "@/lib/api/site-settings";
 import { TikTokIcon } from "@/components/layout/SocialIcons";
-import { isRTL } from "@/lib/i18n/config";
-import type { Dictionary, Locale } from "@/types";
+import type { PublicBranch, SiteText } from "@/types";
 
 type EaseTuple = [number, number, number, number];
 const EASE: EaseTuple = [0.22, 1, 0.36, 1];
@@ -406,22 +399,17 @@ function PillarCard({
 /* ══════════════════════════════════════════════════════════════════
    MAIN PAGE COMPONENT
 ══════════════════════════════════════════════════════════════════ */
-export function AboutPage({ dict, locale }: { dict: Dictionary; locale: Locale }) {
-  const t = dict.about;
-  const isRtl = isRTL(locale);
-  const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(null);
-
-  useEffect(() => {
-    void fetchPublicSiteSettingsClient().then(setSiteSettings);
-    const onUp = (ev: Event) => {
-      const ce = ev as CustomEvent<SiteSettings>;
-      if (ce.detail) setSiteSettings(ce.detail);
-      else void fetchPublicSiteSettingsClient().then(setSiteSettings);
-    };
-    window.addEventListener(SITE_SETTINGS_UPDATED_EVENT, onUp as EventListener);
-    return () =>
-      window.removeEventListener(SITE_SETTINGS_UPDATED_EVENT, onUp as EventListener);
-  }, []);
+export function AboutPage({
+  about,
+  branchesCopy,
+  branchList,
+}: {
+  about: SiteText["about"];
+  branchesCopy: SiteText["branches"];
+  branchList: PublicBranch[];
+}) {
+  const t = about;
+  const isRtl = false;
 
   const heroRef = useRef<HTMLElement>(null);
   const storyRef = useRef<HTMLElement>(null);
@@ -538,11 +526,7 @@ export function AboutPage({ dict, locale }: { dict: Dictionary; locale: Locale }
       ══════════════════════════════════════════════════════════════ */}
       <section ref={storyRef} className="section-padding">
         <div className="container-luxury">
-          <div
-            className={`grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24 items-center ${
-              isRtl ? "lg:grid-flow-col-dense" : ""
-            }`}
-          >
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24 items-center">
             {/* Left — quote */}
             <div className="relative">
               <motion.div
@@ -552,16 +536,12 @@ export function AboutPage({ dict, locale }: { dict: Dictionary; locale: Locale }
                 transition={{ duration: 1.4, delay: 0.3 }}
                 aria-hidden
               >
-                "
+                &ldquo;
               </motion.div>
 
               <div className="mb-8">
                 <LineReveal delay={0.2} inView={storyInView}>
-                  <h2
-                    className={`text-3xl md:text-4xl font-bold text-light ${
-                      isRtl ? "font-arabic" : "font-heading"
-                    }`}
-                  >
+                  <h2 className="text-3xl md:text-4xl font-bold text-light">
                     {t.storyTitle}
                   </h2>
                 </LineReveal>
@@ -572,7 +552,7 @@ export function AboutPage({ dict, locale }: { dict: Dictionary; locale: Locale }
               {/* Quote — per-glyph / per-word motion breaks Arabic shaping; RTL uses CharReveal(isRtl) */}
               <blockquote
                 dir={isRtl ? "rtl" : "ltr"}
-                lang={isRtl ? locale : undefined}
+                lang="en"
                 className={`mt-8 text-xl md:text-2xl text-gold/80 leading-relaxed ${
                   isRtl
                     ? "font-arabic not-italic border-r-2 border-gold/30 pr-6 text-start"
@@ -589,7 +569,7 @@ export function AboutPage({ dict, locale }: { dict: Dictionary; locale: Locale }
             </div>
 
             {/* Right — paragraphs with blur-word reveal */}
-            <div className={`space-y-6 ${isRtl ? "font-arabic" : ""}`}>
+            <div className={`space-y-6 `}>
               {[t.storyP1, t.storyP2, t.storyP3].map((para, i) => (
                 <p
                   key={i}
@@ -678,7 +658,7 @@ export function AboutPage({ dict, locale }: { dict: Dictionary; locale: Locale }
         <div className="container-luxury">
           <div className="text-center mb-16">
             <LineReveal delay={0.12} inView={pillarsInView}>
-              <h2 className="font-heading text-3xl md:text-4xl font-bold text-light gold-underline gold-underline-center">
+              <h2 className="font-heading text-3xl md:text-4xl font-bold text-light">
                 {t.pillarsTitle}
               </h2>
             </LineReveal>
@@ -773,16 +753,16 @@ export function AboutPage({ dict, locale }: { dict: Dictionary; locale: Locale }
         <div className="container-luxury">
           <div className="text-center mb-14">
             <LineReveal delay={0.12} inView={branchesInView}>
-              <h2 className="font-heading text-3xl md:text-4xl font-bold text-light gold-underline gold-underline-center">
+              <h2 className="font-heading text-3xl md:text-4xl font-bold text-light">
                 {t.branchesTitle}
               </h2>
             </LineReveal>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {branches.map((branch, i) => (
+            {branchList.map((branch, i) => (
               <motion.div
-                key={branch.id}
+                key={branch.uuid}
                 className="group relative border border-gold/12 bg-gradient-to-b from-secondary-dark/40 to-[#0a0a0a] overflow-hidden"
                 initial={{ opacity: 0, y: 40 }}
                 animate={branchesInView ? { opacity: 1, y: 0 } : {}}
@@ -806,12 +786,12 @@ export function AboutPage({ dict, locale }: { dict: Dictionary; locale: Locale }
                       </span>
                     </div>
                     <div className="text-xs text-light/30 ml-6">
-                      {resolveBranchHours(branch, siteSettings, locale)}
+                      {resolveBranchHours(branch)}
                     </div>
                   </div>
 
                   <a
-                    href={branch.mapUrl}
+                    href={branch.map_url ?? "#"}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-gold/70 border border-gold/25 px-4 py-2 hover:border-gold/60 hover:text-gold hover:bg-gold/5 transition-all duration-300"
@@ -866,11 +846,7 @@ export function AboutPage({ dict, locale }: { dict: Dictionary; locale: Locale }
         </div>
 
         <div className="container-luxury relative z-10 text-center">
-          <div
-            className={`my-4 font-bold text-light ${
-              isRtl ? "font-arabic text-3xl md:text-4xl" : "font-heading text-4xl md:text-5xl"
-            }`}
-          >
+          <div className="my-4 font-bold text-light font-heading">
             <WordReveal
               text={t.socialTitle}
               inView={socialInView}

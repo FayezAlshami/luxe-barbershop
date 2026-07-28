@@ -16,7 +16,6 @@ import {
   Sparkles,
 } from "lucide-react";
 import { services as staticServices } from "@/lib/data/services";
-import { isRTL, localeTags } from "@/lib/i18n/config";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { fetchPublicServicesClient } from "@/lib/api/services-public";
 import {
@@ -31,13 +30,13 @@ import {
   scrollToTarget,
   shouldAnimateBookingHighlight,
 } from "@/lib/scroll/scroll-to-target";
+import { siteText } from "@/lib/site-text";
 import { BookingSuccessModal } from "@/components/booking/BookingSuccessModal";
-import type { Locale, Dictionary, Service } from "@/types";
+import type { SiteText, Service } from "@/types";
 
 interface BookingSectionProps {
-  locale: Locale;
-  dict: Dictionary;
-  /** From SSR — skips client catalog fetch when defined. */
+  booking: SiteText["booking"];
+  servicesCopy: SiteText["services"];
   initialServices?: Service[] | null;
 }
 
@@ -70,7 +69,6 @@ function parseIsoLocalDate(value: string): Date | null {
 }
 
 function getDateOptions(
-  locale: Locale,
   closedDates: Set<string> = new Set(),
   availability: AvailabilityMap = {},
 ): { value: string; label: string }[] {
@@ -85,7 +83,7 @@ function getDateOptions(
     if (daySlots !== undefined && !Object.values(daySlots).some(Boolean)) {
       continue;
     }
-    const label = date.toLocaleDateString(localeTags[locale], {
+    const label = date.toLocaleDateString("en-GB", {
       weekday: "short",
       day: "numeric",
       month: "short",
@@ -116,11 +114,7 @@ const stepVariants = {
   }),
 };
 
-export function BookingSection({
-  locale,
-  dict,
-  initialServices,
-}: BookingSectionProps) {
+export function BookingSection({ booking, servicesCopy, initialServices }: BookingSectionProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialCatalog = catalogFromApi(initialServices);
@@ -142,17 +136,16 @@ export function BookingSection({
   const [successCode, setSuccessCode] = useState("");
 
   const dateOptions = useMemo(
-    () => getDateOptions(locale, closedDates, availability),
-    [locale, closedDates, availability],
+    () => getDateOptions( closedDates, availability),
+    [ closedDates, availability],
   );
-  const rtl = isRTL(locale);
-  const steps = [dict.booking.step1, dict.booking.step2, dict.booking.step3];
+  const steps = [booking.step1, booking.step2, booking.step3];
   const primaryService = selectedServices[0] ?? null;
   const totalPrice = selectedServices.reduce((sum, s) => sum + s.price, 0);
   const totalDuration = selectedServices.reduce((sum, s) => sum + s.duration, 0);
   const combinedServiceNames = selectedServices
-    .map((s) => s.name[locale])
-    .join(rtl ? "، " : ", ");
+    .map((s) => s.name)
+    .join(", ");
 
   const timeSlotsForDay = useMemo(() => {
     if (!selectedDate) return [];
@@ -245,7 +238,7 @@ export function BookingSection({
   function handleToggleService(service: Service) {
     appliedServiceParamRef.current = null;
     if (searchParams.get(BOOKING_SERVICE_PARAM)) {
-      router.replace(`/${locale}#booking`, { scroll: false });
+      router.replace(`/#booking`, { scroll: false });
     }
     setSelectedServices((prev) => {
       const exists = prev.some((s) => s.id === service.id);
@@ -323,12 +316,12 @@ export function BookingSection({
       });
     }, 120);
 
-    router.replace(`/${locale}#booking`, { scroll: false });
+    router.replace(`/#booking`, { scroll: false });
 
     return () => window.clearTimeout(scrollT);
-  }, [searchParams, serviceList, locale, router]);
+  }, [searchParams, serviceList,  router]);
 
-  /** Deep-link from other routes: /{locale}#booking */
+  /** Deep-link from other routes: /#booking */
   useEffect(() => {
     let timeoutId: number | undefined;
     function scrollIfBookingHash() {
@@ -359,7 +352,7 @@ export function BookingSection({
     if (!dateStr) return "";
     const date = parseIsoLocalDate(dateStr);
     if (!date) return "";
-    return date.toLocaleDateString(localeTags[locale], {
+    return date.toLocaleDateString("en-GB", {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -370,8 +363,7 @@ export function BookingSection({
   function handleConfirmWhatsApp() {
     if (!primaryService || !selectedDate || !selectedTime) return;
     const url = buildWhatsAppUrl(
-      locale,
-      combinedServiceNames,
+            combinedServiceNames,
       formatDateLabel(selectedDate),
       selectedTime
     );
@@ -387,11 +379,11 @@ export function BookingSection({
     });
     if (!n.ok) {
       if (n.reason === "service_not_found") {
-        window.alert(dict.booking.nearestServiceNotInCatalog);
+        window.alert(booking.nearestServiceNotInCatalog);
       } else if (n.reason === "no_slot") {
-        window.alert(dict.booking.noNearestSlot);
+        window.alert(booking.noNearestSlot);
       } else {
-        window.alert(dict.booking.nearestSlotFailed);
+        window.alert(booking.nearestSlotFailed);
       }
       return;
     }
@@ -414,8 +406,8 @@ export function BookingSection({
       const msg = /not available for booking|outside branch opening hours/i.test(
         r.detail,
       )
-        ? dict.booking.closedDate
-        : r.detail || dict.booking.bookingFailed;
+        ? booking.closedDate
+        : r.detail || booking.bookingFailed;
       setSiteError(msg);
       void refreshAvailability();
       return;
@@ -442,11 +434,11 @@ export function BookingSection({
       <BookingSuccessModal
         open={successOpen}
         confirmationCode={successCode}
-        title={dict.booking.successTitle}
-        body={dict.booking.successBody}
-        codeLabel={dict.booking.successCodeLabel}
-        closeLabel={dict.booking.successClose}
-        copiedLabel={dict.booking.successCopied}
+        title={booking.successTitle}
+        body={booking.successBody}
+        codeLabel={booking.successCodeLabel}
+        closeLabel={booking.successClose}
+        copiedLabel={booking.successCopied}
         onClose={closeSuccessModal}
       />
       {/* Animated ambient background */}
@@ -482,13 +474,13 @@ export function BookingSection({
         {/* Header */}
         <div className="text-center mb-16">
           <motion.h2
-            className="font-heading text-4xl md:text-5xl font-bold text-light gold-underline gold-underline-center"
+            className="font-heading text-4xl md:text-5xl font-bold text-light"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.1 }}
           >
-            {dict.booking.title}
+            {booking.title}
           </motion.h2>
         </div>
 
@@ -612,12 +604,12 @@ export function BookingSection({
                   <div className="flex items-center gap-3 mb-8">
                     <Scissors className="w-5 h-5 text-gold" strokeWidth={1.5} />
                     <h3 className="font-heading text-2xl font-bold text-light">
-                      {dict.booking.step1}
+                      {booking.step1}
                     </h3>
                   </div>
 
                   <p className="mb-5 -mt-3 text-xs text-light/40">
-                    {dict.booking.multiServiceHint}
+                    {booking.multiServiceHint}
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -660,7 +652,7 @@ export function BookingSection({
                                 className="font-heading font-semibold text-base transition-colors duration-300"
                                 style={{ color: isSelected ? "#c6a76a" : "#f4f4f4" }}
                               >
-                                {service.name[locale]}
+                                {service.name}
                               </p>
                               <div className="flex items-center gap-3 mt-1.5">
                                 <span className="text-gold font-bold text-sm">
@@ -668,7 +660,7 @@ export function BookingSection({
                                 </span>
                                 <span className="flex items-center gap-1 text-light/35 text-xs">
                                   <Clock className="w-3 h-3" />
-                                  {service.duration} {dict.services.minutes}
+                                  {service.duration} {servicesCopy.minutes}
                                 </span>
                               </div>
                             </div>
@@ -711,7 +703,7 @@ export function BookingSection({
                           className="flex items-center gap-3 text-xs text-light/60"
                         >
                           <span>
-                            {tpl(dict.booking.multiServiceSummary, {
+                            {tpl(booking.multiServiceSummary, {
                               count: selectedServices.length,
                             })}
                           </span>
@@ -720,7 +712,7 @@ export function BookingSection({
                           </span>
                           <span className="flex items-center gap-1 text-light/40">
                             <Clock className="w-3 h-3" />
-                            {totalDuration} {dict.services.minutes}
+                            {totalDuration} {servicesCopy.minutes}
                           </span>
                         </motion.div>
                       )}
@@ -739,7 +731,7 @@ export function BookingSection({
                       whileTap={primaryService ? { scale: 0.98 } : {}}
                       onAnimationEnd={() => setHighlightStep1Next(false)}
                     >
-                      {dict.booking.next}
+                      {booking.next}
                       <ChevronRight className="w-3.5 h-3.5" />
                     </motion.button>
                   </div>
@@ -760,14 +752,14 @@ export function BookingSection({
                   <div ref={step2TopRef} className="flex items-center gap-3 mb-8 scroll-mt-28">
                     <CalendarDays className="w-5 h-5 text-gold" strokeWidth={1.5} />
                     <h3 className="font-heading text-2xl font-bold text-light">
-                      {dict.booking.step2}
+                      {booking.step2}
                     </h3>
                   </div>
 
                   {/* Date */}
                   <div className="mb-8">
                     <p className="text-gold/70 text-[10px] uppercase tracking-[0.22em] mb-4 font-semibold">
-                      {dict.booking.selectDate}
+                      {booking.selectDate}
                     </p>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {dateOptions.map((date, idx) => {
@@ -807,7 +799,7 @@ export function BookingSection({
                   <div ref={timeGridRef} className="mb-8">
                     <div className="mb-4">
                       <p className="text-gold/70 text-[10px] font-semibold uppercase tracking-[0.22em]">
-                        {dict.booking.selectTime}
+                        {booking.selectTime}
                       </p>
                     </div>
                     <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -917,14 +909,8 @@ export function BookingSection({
                           strokeWidth={1.5}
                           aria-hidden
                         />
-                        <span
-                          className={`min-w-0 flex-1 leading-snug transition-colors duration-300 group-hover:text-gold ${
-                            rtl
-                              ? "font-arabic text-[0.8125rem] font-medium tracking-normal text-center"
-                              : "text-[11px] font-medium tracking-[0.06em] text-center sm:text-xs"
-                          }`}
-                        >
-                          {dict.booking.nearestSlot}
+                        <span className="min-w-0 flex-1 leading-snug transition-colors duration-300 group-hover:text-gold text-[11px] font-medium tracking-[0.06em] text-center sm:text-xs">
+                          {booking.nearestSlot}
                         </span>
                       </motion.button>
                     </div>
@@ -937,7 +923,7 @@ export function BookingSection({
                       whileTap={{ scale: 0.97 }}
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
-                      {dict.booking.back}
+                      {booking.back}
                     </motion.button>
                     <motion.button
                       ref={nextStep2Ref}
@@ -954,7 +940,7 @@ export function BookingSection({
                       whileTap={selectedDate && selectedTime ? { scale: 0.98 } : {}}
                       onAnimationEnd={() => setHighlightStep2Next(false)}
                     >
-                      {dict.booking.next}
+                      {booking.next}
                       <ChevronRight className="w-3.5 h-3.5" />
                     </motion.button>
                   </div>
@@ -975,7 +961,7 @@ export function BookingSection({
                   <div className="flex items-center gap-3 mb-8">
                     <Check className="w-5 h-5 text-gold" strokeWidth={2} />
                     <h3 className="font-heading text-2xl font-bold text-light">
-                      {dict.booking.step3}
+                      {booking.step3}
                     </h3>
                   </div>
 
@@ -988,32 +974,32 @@ export function BookingSection({
                           icon: <Scissors className="w-3.5 h-3.5 text-gold" strokeWidth={1.5} />,
                           label:
                             selectedServices.length > 1
-                              ? dict.booking.multiServiceLabel
-                              : dict.admin.appointments.service,
+                              ? booking.multiServiceLabel
+                              : siteText.admin.appointments.service,
                           value: combinedServiceNames,
                           valueClass: "text-light font-medium",
                         },
                         {
                           icon: <CalendarDays className="w-3.5 h-3.5 text-gold" strokeWidth={1.5} />,
-                          label: dict.admin.appointments.date,
+                          label: siteText.admin.appointments.date,
                           value: formatDateLabel(selectedDate),
                           valueClass: "text-light font-medium",
                         },
                         {
                           icon: <Timer className="w-3.5 h-3.5 text-gold" strokeWidth={1.5} />,
-                          label: dict.admin.appointments.time,
+                          label: siteText.admin.appointments.time,
                           value: selectedTime,
                           valueClass: "text-light font-medium",
                         },
                         {
                           icon: <Clock className="w-3.5 h-3.5 text-gold" strokeWidth={1.5} />,
-                          label: dict.admin.servicesAdmin.duration,
-                          value: `${totalDuration} ${dict.services.minutes}`,
+                          label: siteText.admin.servicesAdmin.duration,
+                          value: `${totalDuration} ${servicesCopy.minutes}`,
                           valueClass: "text-light font-medium",
                         },
                         {
                           icon: <BadgeDollarSign className="w-3.5 h-3.5 text-gold" strokeWidth={1.5} />,
-                          label: dict.admin.servicesAdmin.price,
+                          label: siteText.admin.servicesAdmin.price,
                           value: `${primaryService?.currency}${totalPrice}`,
                           valueClass: "text-gold font-heading font-bold text-xl",
                         },
@@ -1058,7 +1044,7 @@ export function BookingSection({
                     animate={{ opacity: 1 }}
                     transition={{ delay: 0.45 }}
                   >
-                    {dict.booking.step3ChooseChannel}
+                    {booking.step3ChooseChannel}
                   </motion.p>
 
                   <div className="mb-8 flex flex-col gap-3">
@@ -1076,7 +1062,7 @@ export function BookingSection({
                       transition={{ duration: 0.3, ease }}
                     >
                       <MessageCircle className="w-4 h-4" />
-                      {dict.booking.confirm}
+                      {booking.confirm}
                     </motion.button>
                     <motion.button
                       type="button"
@@ -1086,8 +1072,8 @@ export function BookingSection({
                       whileTap={{ scale: siteBookingLoading ? 1 : 0.98 }}
                     >
                       {siteBookingLoading
-                        ? dict.common.loading
-                        : dict.booking.confirmOnSite}
+                        ? booking.loading
+                        : booking.confirmOnSite}
                     </motion.button>
                   </div>
 
@@ -1099,7 +1085,7 @@ export function BookingSection({
                       whileTap={{ scale: 0.97 }}
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
-                      {dict.booking.back}
+                      {booking.back}
                     </motion.button>
                   </div>
                 </motion.div>

@@ -3,52 +3,55 @@ import { FooterContactSection } from "@/components/layout/FooterContactSection";
 import { HomeLogoLink } from "@/components/layout/HomeLogoLink";
 import { Scissors } from "lucide-react";
 import { InstagramIcon, FacebookIcon, TikTokIcon } from "./SocialIcons";
-import type { Locale, Dictionary } from "@/types";
-import { branches } from "@/lib/data/branches";
+import type { PublicBranch, SiteText } from "@/types";
 import { getInstanceSocialLinks } from "@/lib/social";
 import { siteBrandWordmark, type SiteSettings } from "@/lib/api/site-settings";
+import { resolvePublicBranches } from "@/lib/api/branches-public";
 
 interface FooterProps {
-  locale: Locale;
-  dict: Dictionary;
+  nav: SiteText["nav"];
+  footer: SiteText["footer"];
+  branches: SiteText["branches"];
+  contact: SiteText["contact"];
   siteSettings?: SiteSettings | null;
+  branchList?: PublicBranch[] | null;
 }
 
-export function Footer({ locale, dict, siteSettings }: FooterProps) {
+export function Footer({
+  nav,
+  footer,
+  branches: branchesCopy,
+  contact,
+  siteSettings,
+  branchList,
+}: FooterProps) {
   const brandWord = siteBrandWordmark(siteSettings);
+  const branches = resolvePublicBranches(branchList);
   const navLinks = [
-    { href: `/${locale}`, label: dict.nav.home },
-    { href: `/${locale}/services`, label: dict.nav.services },
-    { href: `/${locale}/gallery`, label: dict.nav.gallery },
-    { href: `/${locale}/contact`, label: dict.nav.contact },
+    { href: "/", label: nav.home },
+    { href: "/services", label: nav.services },
+    { href: "/gallery", label: nav.gallery },
+    { href: "/contact", label: nav.contact },
   ];
 
   const currentYear = new Date().getFullYear();
-  const social = getInstanceSocialLinks(siteSettings);
+  const social = getInstanceSocialLinks(branches);
 
   return (
     <footer className="bg-primary-dark border-t border-gold/20 mt-auto">
       <div className="container-luxury py-16 md:py-20">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 md:gap-8">
-          {/* Brand Column */}
           <div className="lg:col-span-1">
-            <HomeLogoLink
-              locale={locale}
-              className="group mb-4 flex items-center gap-2"
-            >
-              <Scissors
-                className="w-5 h-5 text-gold"
-                strokeWidth={1.5}
-              />
+            <HomeLogoLink className="group mb-4 flex items-center gap-2">
+              <Scissors className="w-5 h-5 text-gold" strokeWidth={1.5} />
               <span className="font-heading text-xl font-bold tracking-widest uppercase">
                 {brandWord}
                 <span className="text-gold">.</span>
               </span>
             </HomeLogoLink>
             <p className="text-light/60 text-sm leading-relaxed mb-6 max-w-52">
-              {dict.footer.tagline}
+              {footer.tagline}
             </p>
-            {/* Social Icons */}
             <div className="flex items-center gap-4">
               <a
                 href={social.tiktok}
@@ -80,10 +83,9 @@ export function Footer({ locale, dict, siteSettings }: FooterProps) {
             </div>
           </div>
 
-          {/* Quick Links */}
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-widest text-gold mb-5">
-              {dict.footer.quickLinks}
+              {footer.quickLinks}
             </h3>
             <ul className="space-y-3">
               {navLinks.map((link) => (
@@ -99,16 +101,15 @@ export function Footer({ locale, dict, siteSettings }: FooterProps) {
             </ul>
           </div>
 
-          {/* Branches */}
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-widest text-gold mb-5">
-              {dict.footer.ourBranches}
+              {footer.ourBranches}
             </h3>
             <ul className="space-y-4">
               {branches.map((branch) => (
-                <li key={branch.id}>
+                <li key={branch.uuid}>
                   <a
-                    href={branch.mapUrl}
+                    href={branch.map_url ?? "#"}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="block group"
@@ -124,27 +125,25 @@ export function Footer({ locale, dict, siteSettings }: FooterProps) {
             </ul>
           </div>
 
-          {/* Contact */}
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-widest text-gold mb-5">
-              {dict.nav.contact}
+              {nav.contact}
             </h3>
             <FooterContactSection
-              locale={locale}
-              dict={dict}
-              initialSettings={siteSettings}
+              initialBranches={branches}
+              contact={contact}
+              branchesCopy={branchesCopy}
             />
           </div>
         </div>
 
-        {/* Bottom Bar */}
         <div className="mt-12 pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-light/40 text-xs">
-            © {currentYear} LUXE Barber. {dict.footer.allRightsReserved}
+            © {currentYear} LUXE Barber. {footer.allRightsReserved}
           </p>
           <div className="flex items-center gap-1">
             <Scissors className="w-3 h-3 text-gold/50" strokeWidth={1.5} />
-            <span className="text-light/30 text-xs">{dict.footer.signature}</span>
+            <span className="text-light/30 text-xs">{footer.signature}</span>
           </div>
         </div>
       </div>

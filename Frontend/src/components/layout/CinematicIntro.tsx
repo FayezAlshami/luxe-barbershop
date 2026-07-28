@@ -15,15 +15,6 @@ export function CinematicIntro({
   );
 
   useEffect(() => {
-    try {
-      if (sessionStorage.getItem("bm-intro")) {
-        const done = window.setTimeout(() => setPhase("done"), 0);
-        return () => window.clearTimeout(done);
-      }
-    } catch {
-      /* SSR / private mode */
-    }
-
     const start = window.setTimeout(() => setPhase("logo"), 0);
     document.body.style.overflow = "hidden";
 
@@ -31,11 +22,6 @@ export function CinematicIntro({
     const t2 = setTimeout(() => {
       setPhase("done");
       document.body.style.overflow = "";
-      try {
-        sessionStorage.setItem("bm-intro", "1");
-      } catch {
-        /* ignore */
-      }
     }, 3100);
 
     return () => {

@@ -12,7 +12,7 @@ import {
   ImageFileDropZone,
   type ImageFileDropZoneHandle,
 } from "@/components/admin/ImageFileDropZone";
-import type { Dictionary } from "@/types";
+import type { SiteText } from "@/types";
 
 type AdminGalleryItem = {
   id: string;
@@ -27,8 +27,8 @@ type AdminGalleryItem = {
   created_at: string;
 };
 
-type GalleryCopy = Dictionary["admin"]["gallery"];
-type ShellCopy = Dictionary["admin"]["shell"];
+type GalleryCopy = SiteText["admin"]["gallery"];
+type ShellCopy = SiteText["admin"]["shell"];
 
 const CATEGORIES = ["haircut", "interior", "tools", "atmosphere"] as const;
 
@@ -53,13 +53,11 @@ async function authFetch(path: string, init: RequestInit = {}) {
 export function OurWorkGalleryManager({
   gallery: t,
   studio,
-  shell,
-  rtl = false,
+  shell
 }: {
   gallery: GalleryCopy;
-  studio: Dictionary["admin"]["studio"];
+  studio: SiteText["admin"]["studio"];
   shell: ShellCopy;
-  rtl?: boolean;
 }) {
   const [items, setItems] = useState<AdminGalleryItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -244,32 +242,23 @@ export function OurWorkGalleryManager({
     return true;
   }
 
-  const headingClass = rtl
-    ? "mb-1 text-sm font-semibold tracking-normal text-gold/85"
-    : "mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-gold/80";
-  const btnPrimary = rtl
-    ? "border border-gold/45 bg-gold/10 px-4 py-2.5 text-sm font-semibold text-gold transition hover:bg-gold/20"
-    : "border border-gold/45 bg-gold/10 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gold transition hover:bg-gold/20";
-  const btnGhost = rtl
-    ? "border border-white/20 px-3 py-2 text-xs font-medium text-light/60 hover:bg-white/5"
-    : "border border-white/20 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-light/60 hover:bg-white/5";
-  const btnSubmit = rtl
-    ? "border border-gold/50 bg-gold/15 px-8 py-2.5 text-sm font-semibold text-gold hover:bg-gold/25 disabled:opacity-50"
-    : "border border-gold/50 bg-gold/15 px-8 py-2.5 text-xs font-semibold uppercase tracking-wider text-gold hover:bg-gold/25 disabled:opacity-50";
+  const headingClass = "mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-gold/80";
+  const btnPrimary = "border border-gold/45 bg-gold/10 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gold transition hover:bg-gold/20";
+  const btnGhost = "border border-white/20 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-light/60 hover:bg-white/5";
+  const btnSubmit = "border border-gold/50 bg-gold/15 px-8 py-2.5 text-xs font-semibold uppercase tracking-wider text-gold hover:bg-gold/25 disabled:opacity-50";
 
   if (loading) {
     return <p className="text-sm text-light/45">{t.loading}</p>;
   }
 
   return (
-    <div className={`space-y-10 ${rtl ? "text-end" : ""}`}>
+    <div className={`space-y-10 `}>
       <GalleryImageStudioModal
         open={studioOpen}
         onClose={closeStudio}
         imageFile={studioFile}
         onApply={handleStudioApply}
         studio={studio}
-        rtl={rtl}
       />
 
       {error && (
@@ -281,14 +270,14 @@ export function OurWorkGalleryManager({
       <div className="border border-gold/15 bg-primary-dark/50 p-5">
         <h3 className={headingClass}>{t.uploadImageTitle}</h3>
         <p
-          className={`mb-4 max-w-2xl text-[11px] leading-relaxed text-light/40 ${rtl ? "ms-auto" : ""}`}
+          className={`mb-4 max-w-2xl text-[11px] leading-relaxed text-light/40 `}
         >
           {t.uploadImageHint}
         </p>
         <form onSubmit={handleUpload} className="space-y-4">
           <div className="space-y-3">
             <div
-              className={`flex flex-wrap items-center gap-3 ${rtl ? "flex-row-reverse" : ""}`}
+              className={`flex flex-wrap items-center gap-3 `}
             >
               <button
                 type="button"
@@ -317,11 +306,11 @@ export function OurWorkGalleryManager({
               disabled={uploading}
               dropLabel={shell.imageDropHere}
               onPickFile={(f) => openStudioForNew(f)}
-              innerClassName={`flex min-h-[120px] flex-col items-center justify-center gap-3 border border-dashed border-white/12 bg-black/20 px-4 py-6 transition-colors hover:border-gold/35 ${rtl ? "text-end" : ""}`}
+              innerClassName={`flex min-h-[120px] flex-col items-center justify-center gap-3 border border-dashed border-white/12 bg-black/20 px-4 py-6 transition-colors hover:border-gold/35 `}
             >
               {file && uploadPreviewUrl ? (
                 <div
-                  className={`flex items-start gap-4 ${rtl ? "flex-row-reverse" : ""}`}
+                  className={`flex items-start gap-4 `}
                 >
                   <div className="relative h-32 w-48 shrink-0 overflow-hidden border border-gold/20 bg-[#070707]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -339,7 +328,7 @@ export function OurWorkGalleryManager({
                     </div>
                   </div>
                   <div
-                    className={`text-[11px] text-light/40 ${rtl ? "text-end" : ""}`}
+                    className={`text-[11px] text-light/40 `}
                     dir="ltr"
                   >
                     <p className="font-medium text-light/60">{file.name}</p>
@@ -352,7 +341,7 @@ export function OurWorkGalleryManager({
                 <>
                   <div className="select-none text-3xl text-light/15">+</div>
                   <p
-                    className={`max-w-xl text-center text-[11px] leading-relaxed text-light/40 ${rtl ? "ms-auto" : ""}`}
+                    className={`max-w-xl text-center text-[11px] leading-relaxed text-light/40 `}
                   >
                     {t.uploadZoneHint}
                   </p>
@@ -414,7 +403,7 @@ export function OurWorkGalleryManager({
               </div>
             </div>
           </div>
-          <div className={`flex items-end ${rtl ? "justify-start" : ""}`}>
+          <div className={`flex items-end `}>
             <button
               type="submit"
               disabled={uploading || !file}
@@ -437,7 +426,6 @@ export function OurWorkGalleryManager({
               item={item}
               t={t}
               shell={shell}
-              rtl={rtl}
               onDelete={handleDelete}
               onPatch={handlePatch}
               onReplaceInStudio={(f) => {
@@ -460,7 +448,6 @@ function GalleryRow({
   item,
   t,
   shell,
-  rtl,
   onDelete,
   onPatch,
   onReplaceInStudio,
@@ -468,7 +455,6 @@ function GalleryRow({
   item: AdminGalleryItem;
   t: GalleryCopy;
   shell: ShellCopy;
-  rtl: boolean;
   onDelete: (id: string) => void;
   onPatch: (
     id: string,
@@ -494,9 +480,7 @@ function GalleryRow({
   const [saving, setSaving] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
 
-  const labelClass = rtl
-    ? "mb-1 block text-[10px] font-medium text-light/45"
-    : "mb-1 block text-[10px] uppercase text-light/40";
+  const labelClass = "mb-1 block text-[10px] uppercase text-light/40";
 
   useEffect(() => {
     setAlt(item.alt);
@@ -528,19 +512,15 @@ function GalleryRow({
     }
   }
 
-  const rowBtn = rtl
-    ? "border border-gold/40 bg-gold/10 py-2 text-xs font-semibold text-gold hover:bg-gold/20 disabled:opacity-50"
-    : "border border-gold/40 bg-gold/10 py-2 text-xs font-semibold uppercase text-gold hover:bg-gold/20 disabled:opacity-50";
-  const delBtn = rtl
-    ? "border border-red-500/30 py-2 text-xs font-medium text-red-400/90 hover:bg-red-500/10"
-    : "border border-red-500/30 py-2 text-xs uppercase text-red-400/90 hover:bg-red-500/10";
+  const rowBtn = "border border-gold/40 bg-gold/10 py-2 text-xs font-semibold uppercase text-gold hover:bg-gold/20 disabled:opacity-50";
+  const delBtn = "border border-red-500/30 py-2 text-xs uppercase text-red-400/90 hover:bg-red-500/10";
 
   return (
     <li className="overflow-hidden border border-white/10 bg-secondary-dark/40">
       <div
-        className={`flex items-center justify-between border-b border-white/8 bg-primary-dark/40 px-4 py-2 ${rtl ? "flex-row-reverse" : ""}`}
+        className={`flex items-center justify-between border-b border-white/8 bg-primary-dark/40 px-4 py-2 `}
       >
-        <div className={`flex items-center gap-2 ${rtl ? "flex-row-reverse" : ""}`}>
+        <div className={`flex items-center gap-2 `}>
           <span className="rounded-sm bg-gold/15 px-2 py-0.5 text-xs font-bold text-gold">
             #{sortOrder}
           </span>
@@ -554,7 +534,7 @@ function GalleryRow({
       </div>
       <div className="p-4">
       <div
-        className={`flex flex-col gap-4 lg:flex-row ${rtl ? "lg:flex-row-reverse" : ""}`}
+        className={`flex flex-col gap-4 lg:flex-row `}
       >
         <div className="relative h-48 w-full shrink-0 lg:h-44 lg:w-60">
           <ImageFileDropZone
@@ -653,11 +633,7 @@ function GalleryRow({
             <button
               type="button"
               onClick={() => replaceDropRef.current?.open()}
-              className={
-                rtl
-                  ? "border border-gold/30 bg-gold/5 px-3 py-2 text-xs font-semibold text-gold/90 hover:bg-gold/15"
-                  : "border border-gold/30 bg-gold/5 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-gold/90 hover:bg-gold/15"
-              }
+              className="border border-gold/30 bg-gold/5 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-gold/90 hover:bg-gold/15"
             >
               {t.replaceInStudio}
             </button>
@@ -669,11 +645,7 @@ function GalleryRow({
         <div className="flex flex-col gap-2 lg:w-36">
           {savedFlash && (
             <p
-              className={
-                rtl
-                  ? "text-center text-[10px] font-semibold text-emerald-400/90"
-                  : "text-center text-[10px] font-medium uppercase tracking-wider text-emerald-400/90"
-              }
+              className="text-center text-[10px] font-medium uppercase tracking-wider text-emerald-400/90"
             >
               {t.saved}
             </p>

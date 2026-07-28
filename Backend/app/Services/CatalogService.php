@@ -3,12 +3,19 @@
 namespace App\Services;
 
 use App\Models\Service;
+use App\Support\ContentCacheInvalidator;
+use Illuminate\Support\Str;
 
 class CatalogService
 {
+    public function __construct(
+        private readonly TenantContext $tenant,
+    ) {}
+
     public function publicList(): array
     {
-        return Service::where('is_active', true)
+        return Service::where('tenant_id', $this->tenant->id())
+            ->where('is_active', true)
             ->orderBy('sort_order')
             ->get()
             ->map(fn (Service $s) => $this->toPublic($s))
@@ -17,48 +24,75 @@ class CatalogService
 
     public function adminList(): array
     {
-        return Service::orderBy('sort_order')->get()->map(fn (Service $s) => $this->toAdmin($s))->all();
+        return Service::where('tenant_id', $this->tenant->id())
+            ->orderBy('sort_order')
+            ->get()
+            ->map(fn (Service $s) => $this->toAdmin($s))
+            ->all();
     }
 
     public function create(array $data): Service
     {
-        if (Service::find($data['id'])) {
-            abort(409, 'Service id already exists');
+        $slug = trim((string) ($data['slug'] ?? ''));
+        if ($slug === '') {
+            abort(422, 'Slug is required');
         }
 
-        return Service::create($data);
+        if (Service::where('tenant_id', $this->tenant->id())->where('slug', $slug)->exists()) {
+            abort(409, 'Service slug already exists');
+        }
+
+        $service = Service::create([
+            ...$data,
+            'id' => (string) Str::uuid(),
+            'tenant_id' => $this->tenant->id(),
+            'slug' => $slug,
+        ]);
+        ContentCacheInvalidator::servicesChanged();
+
+        return $service;
     }
 
     public function update(string $id, array $data): Service
     {
-        $service = Service::findOrFail($id);
-        if (isset($data['name']) && is_array($data['name'])) {
-            $data['name_json'] = array_merge($service->name_json ?? [], $data['name']);
-            unset($data['name']);
+        $service = $this->findOrFail($id);
+
+        if (isset($data['slug'])) {
+            $slug = trim((string) $data['slug']);
+            if ($slug === '') {
+                abort(422, 'Slug is required');
+            }
+            $exists = Service::where('tenant_id', $this->tenant->id())
+                ->where('slug', $slug)
+                ->where('id', '!=', $service->id)
+                ->exists();
+            if ($exists) {
+                abort(409, 'Service slug already exists');
+            }
+            $data['slug'] = $slug;
         }
-        if (isset($data['description']) && is_array($data['description'])) {
-            $data['description_json'] = array_merge($service->description_json ?? [], $data['description']);
-            unset($data['description']);
-        }
+
         $service->update($data);
+        ContentCacheInvalidator::servicesChanged();
 
         return $service->fresh();
     }
 
     public function delete(string $id): void
     {
-        $service = Service::findOrFail($id);
-        \App\Models\Appointment::where('service_id', $id)->update(['service_id' => null]);
+        $service = $this->findOrFail($id);
         $service->delete();
+        ContentCacheInvalidator::servicesChanged();
     }
 
     public function toPublic(Service $s): array
     {
         return [
             'id' => $s->id,
+            'slug' => $s->slug,
             'category' => $s->category,
-            'name' => $s->name_json,
-            'description' => $s->description_json,
+            'name' => $s->name,
+            'description' => $s->description,
             'price' => (float) $s->price,
             'currency' => $s->currency,
             'duration' => $s->duration,
@@ -71,9 +105,10 @@ class CatalogService
     {
         return [
             'id' => $s->id,
+            'slug' => $s->slug,
             'category' => $s->category,
-            'name' => $s->name_json,
-            'description' => $s->description_json,
+            'name' => $s->name,
+            'description' => $s->description,
             'price' => (float) $s->price,
             'currency' => $s->currency,
             'duration' => $s->duration,
@@ -83,6 +118,11 @@ class CatalogService
             'sort_order' => $s->sort_order,
             'is_active' => $s->is_active,
         ];
+    }
+
+    private function findOrFail(string $id): Service
+    {
+        return Service::where('tenant_id', $this->tenant->id())->findOrFail($id);
     }
 
     private function imageUrl(string $path): string

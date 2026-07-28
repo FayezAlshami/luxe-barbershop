@@ -19,10 +19,10 @@ class AdminServicesController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'id' => 'required|string|max:64',
+            'slug' => 'required|string|max:64',
             'category' => 'required|string',
-            'name' => 'required|array',
-            'description' => 'required|array',
+            'name' => 'required|string|max:512',
+            'description' => 'required|string',
             'price' => 'required|numeric',
             'currency' => 'nullable|string',
             'duration' => 'required|integer',
@@ -33,10 +33,10 @@ class AdminServicesController extends Controller
         ]);
 
         $service = $this->catalog->create([
-            'id' => $data['id'],
             'category' => $data['category'],
-            'name_json' => $data['name'],
-            'description_json' => $data['description'],
+            'slug' => $data['slug'],
+            'name' => $data['name'],
+            'description' => $data['description'],
             'price' => $data['price'],
             'currency' => $data['currency'] ?? '€',
             'duration' => $data['duration'],
@@ -52,7 +52,7 @@ class AdminServicesController extends Controller
     public function patch(string $serviceId, Request $request): JsonResponse
     {
         $data = $request->only([
-            'category', 'name', 'description', 'price', 'currency',
+            'slug', 'category', 'name', 'description', 'price', 'currency',
             'duration', 'image_url', 'popular', 'sort_order', 'is_active',
         ]);
         $service = $this->catalog->update($serviceId, array_filter($data, fn ($v) => $v !== null));

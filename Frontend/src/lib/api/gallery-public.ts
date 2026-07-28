@@ -1,5 +1,6 @@
 import type { GalleryImage } from "@/types";
 import { getApiBaseUrl, apiAssetUrl } from "@/lib/api/base";
+import { CACHE_TAGS, taggedFetchInit } from "@/lib/api/cache-tags";
 
 type PublicGalleryDto = {
   id: string;
@@ -39,9 +40,10 @@ export function mapPublicDtoToGalleryImage(dto: PublicGalleryDto): GalleryImage 
 /** Server-side: fetch public gallery; returns [] on failure. */
 export async function fetchPublicGalleryImages(): Promise<GalleryImage[]> {
   try {
-    const res = await fetch(`${getApiBaseUrl()}/gallery/public`, {
-      next: { revalidate: 300 },
-    });
+    const res = await fetch(
+      `${getApiBaseUrl()}/gallery/public`,
+      taggedFetchInit(CACHE_TAGS.gallery, CACHE_TAGS.home),
+    );
     if (!res.ok) return [];
     const rows = (await res.json()) as PublicGalleryDto[];
     if (!Array.isArray(rows)) return [];

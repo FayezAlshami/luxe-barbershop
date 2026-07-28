@@ -1,29 +1,20 @@
 import { AdminShell } from "@/components/admin/AdminShell";
 import { fetchPublicSiteSettings } from "@/lib/api/site-settings";
-import { getDictionary } from "@/lib/i18n/get-dictionary";
-import type { Locale } from "@/types";
+import { siteText } from "@/lib/site-text";
 
 export default async function AdminDashboardLayout({
   children,
-  params,
 }: {
   children: React.ReactNode;
-  params: Promise<{ locale: string }>;
 }) {
-  const { locale } = await params;
-  const valid = locale as Locale;
-  const [dict, siteSettings] = await Promise.all([
-    getDictionary(valid),
-    fetchPublicSiteSettings(),
-  ]);
+  const siteSettings = await fetchPublicSiteSettings();
 
   return (
     <AdminShell
-      shell={dict.admin.shell}
-      appointments={dict.admin.appointments}
-      locale={valid}
+      shell={siteText.admin.shell}
+      appointments={siteText.admin.appointments}
       siteSettings={siteSettings}
-      dismissLabel={dict.common.close}
+      dismissLabel={siteText.common.close}
     >
       {children}
     </AdminShell>

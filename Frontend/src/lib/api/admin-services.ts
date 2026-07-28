@@ -1,12 +1,12 @@
 import { getApiBaseUrl } from "@/lib/api/base";
 import { getAdminToken } from "@/lib/admin/auth-storage";
-import type { Locale } from "@/types";
 
 export type AdminServiceRow = {
   id: string;
+  slug: string;
   category: string;
-  name: Record<string, string>;
-  description: Record<string, string>;
+  name: string;
+  description: string;
   price: number;
   currency: string;
   duration: number;
@@ -17,6 +17,19 @@ export type AdminServiceRow = {
   is_active: boolean;
 };
 
+function normalizeServiceRow(row: AdminServiceRow & {
+  slug?: string;
+  name?: unknown;
+  description?: unknown;
+}): AdminServiceRow {
+  return {
+    ...row,
+    slug: typeof row.slug === "string" ? row.slug : row.id,
+    name: typeof row.name === "string" ? row.name : "",
+    description: typeof row.description === "string" ? row.description : "",
+  };
+}
+
 export async function fetchAdminServices(): Promise<AdminServiceRow[] | null> {
   const token = getAdminToken();
   if (!token) return null;
@@ -26,17 +39,21 @@ export async function fetchAdminServices(): Promise<AdminServiceRow[] | null> {
       cache: "no-store",
     });
     if (!res.ok) return null;
-    return (await res.json()) as AdminServiceRow[];
+    const rows = (await res.json()) as (AdminServiceRow & {
+      slug?: string;
+      name?: unknown;
+      description?: unknown;
+    })[];
+    return rows.map(normalizeServiceRow);
   } catch {
     return null;
   }
 }
 
-export type ServiceI18nPatch = Partial<Record<Locale, string>>;
-
 export async function patchAdminService(
   id: string,
   body: Partial<{
+    slug: string;
     price: number;
     duration: number;
     is_active: boolean;
@@ -44,8 +61,8 @@ export async function patchAdminService(
     sort_order: number;
     currency: string;
     category: string;
-    name: ServiceI18nPatch;
-    description: ServiceI18nPatch;
+    name: string;
+    description: string;
   }>,
 ): Promise<{ ok: true } | { ok: false; detail: string }> {
   const token = getAdminToken();
@@ -107,10 +124,10 @@ export function defaultNewServiceImageUrl(): string {
 }
 
 export async function createAdminService(body: {
-  id: string;
+  slug: string;
   category: string;
-  name: Record<string, string>;
-  description: Record<string, string>;
+  name: string;
+  description: string;
   price: number;
   currency: string;
   duration: number;
@@ -143,7 +160,13 @@ export async function createAdminService(body: {
       }
       return { ok: false, detail, status: res.status };
     }
-    const service = (await res.json()) as AdminServiceRow;
+    const service = normalizeServiceRow(
+      (await res.json()) as AdminServiceRow & {
+        slug?: string;
+        name?: unknown;
+        description?: unknown;
+      },
+    );
     return { ok: true, service };
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Network error";

@@ -11,29 +11,30 @@ import {
   getInstanceSocialLinks,
   GLOBAL_TIKTOK,
   instagramHandleFromUrl,
+  tiktokHandleFromAccounts,
 } from "@/lib/social";
 import {
-  SITE_SETTINGS_UPDATED_EVENT,
-  fetchPublicSiteSettingsClient,
-  type SiteSettings,
-} from "@/lib/api/site-settings";
-import type { Dictionary } from "@/types";
+  BRANCHES_UPDATED_EVENT,
+  fetchPublicBranchesClient,
+  resolvePublicBranches,
+} from "@/lib/api/branches-public";
+import type { PublicBranch, SiteText } from "@/types";
 
 interface SocialSectionProps {
-  dict: Dictionary;
-  initialSettings?: SiteSettings | null;
+  social: SiteText["social"];
+  initialBranches?: PublicBranch[] | null;
 }
 
 const ease = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
-function buildSocialLinks(settings: SiteSettings | null) {
-  const links = getInstanceSocialLinks(settings);
+function buildSocialLinks(branches: PublicBranch[]) {
+  const links = getInstanceSocialLinks(branches);
   return [
     {
       name: "TikTok",
       url: GLOBAL_TIKTOK,
       icon: TikTokIcon,
-      handle: "@yasirelma",
+      handle: tiktokHandleFromAccounts(branches),
       platformColor: "#ffffff",
     },
     {
@@ -76,53 +77,49 @@ const itemVariants = {
   },
 };
 
-export function SocialSection({ dict, initialSettings }: SocialSectionProps) {
+export function SocialSection({ social, initialBranches }: SocialSectionProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(
-    initialSettings ?? null,
+  const [branchList, setBranchList] = useState<PublicBranch[]>(() =>
+    resolvePublicBranches(initialBranches),
   );
 
   useEffect(() => {
-    if (initialSettings !== undefined) setSiteSettings(initialSettings);
-  }, [initialSettings]);
+    if (initialBranches?.length) {
+      setBranchList(resolvePublicBranches(initialBranches));
+    }
+  }, [initialBranches]);
 
   useEffect(() => {
-    if (initialSettings !== undefined) return;
-    void fetchPublicSiteSettingsClient().then(setSiteSettings);
-  }, [initialSettings]);
-
-  useEffect(() => {
-    const onUp = (ev: Event) => {
-      const ce = ev as CustomEvent<SiteSettings>;
-      if (ce.detail) setSiteSettings(ce.detail);
-      else void fetchPublicSiteSettingsClient().then(setSiteSettings);
+    void fetchPublicBranchesClient().then((data) => {
+      if (data?.length) setBranchList(resolvePublicBranches(data));
+    });
+    const onUp = () => {
+      void fetchPublicBranchesClient().then((data) => {
+        if (data?.length) setBranchList(resolvePublicBranches(data));
+      });
     };
-    window.addEventListener(SITE_SETTINGS_UPDATED_EVENT, onUp as EventListener);
+    window.addEventListener(BRANCHES_UPDATED_EVENT, onUp as EventListener);
     return () =>
-      window.removeEventListener(
-        SITE_SETTINGS_UPDATED_EVENT,
-        onUp as EventListener,
-      );
+      window.removeEventListener(BRANCHES_UPDATED_EVENT, onUp as EventListener);
   }, []);
 
   const socialLinks = useMemo(
-    () => buildSocialLinks(siteSettings),
-    [siteSettings],
+    () => buildSocialLinks(branchList),
+    [branchList],
   );
 
   return (
     <section className="section-padding bg-primary-dark border-t border-gold/20">
       <div className="container-luxury">
-        {/* Header */}
         <div className="text-center mb-14">
           <motion.h2
-            className="font-heading text-4xl md:text-5xl font-bold text-light gold-underline gold-underline-center"
+            className="font-heading text-4xl md:text-5xl font-bold text-light"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.1 }}
           >
-            {dict.social.title}
+            {social.title}
           </motion.h2>
           <motion.p
             className="text-light/60 mt-6 max-w-xl mx-auto"
@@ -131,11 +128,10 @@ export function SocialSection({ dict, initialSettings }: SocialSectionProps) {
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.2 }}
           >
-            {dict.social.subtitle}
+            {social.subtitle}
           </motion.p>
         </div>
 
-        {/* Social Cards */}
         <motion.div
           className="flex flex-col sm:flex-row items-center justify-center gap-8 md:gap-16"
           style={{ perspective: 800 }}
@@ -144,14 +140,14 @@ export function SocialSection({ dict, initialSettings }: SocialSectionProps) {
           whileInView="visible"
           viewport={{ once: true, margin: "-80px" }}
         >
-          {socialLinks.map((social, i) => {
+          {socialLinks.map((item, i) => {
             const isHovered = hoveredIndex === i;
-            const Icon = social.icon;
+            const Icon = item.icon;
 
             return (
               <motion.a
-                key={social.name}
-                href={social.url}
+                key={item.name}
+                href={item.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group flex flex-col items-center gap-4 text-light/40 transition-colors duration-300"
@@ -160,7 +156,6 @@ export function SocialSection({ dict, initialSettings }: SocialSectionProps) {
                 onHoverEnd={() => setHoveredIndex(null)}
                 whileTap={{ scale: 0.95 }}
               >
-                {/* Continuous float wrapper */}
                 <motion.div
                   animate={{ y: [0, -6, 0] }}
                   transition={{
@@ -169,24 +164,22 @@ export function SocialSection({ dict, initialSettings }: SocialSectionProps) {
                     ease: "easeInOut",
                   }}
                 >
-                  {/* Icon box */}
                   <motion.div
                     className="relative w-20 h-20 flex items-center justify-center overflow-visible"
                     animate={{
                       borderColor: isHovered
-                        ? social.platformColor
+                        ? item.platformColor
                         : "rgba(255,255,255,0.1)",
                       backgroundColor: isHovered
-                        ? `${social.platformColor}0D`
+                        ? `${item.platformColor}0D`
                         : "transparent",
                       boxShadow: isHovered
-                        ? `0 0 30px ${social.platformColor}40, 0 0 60px ${social.platformColor}15`
+                        ? `0 0 30px ${item.platformColor}40, 0 0 60px ${item.platformColor}15`
                         : "0 0 0px transparent",
                     }}
                     transition={{ duration: 0.4, ease }}
                     style={{ border: "1px solid rgba(255,255,255,0.1)" }}
                   >
-                    {/* Radial glow behind icon */}
                     <motion.div
                       className="absolute inset-0 pointer-events-none"
                       animate={{
@@ -195,11 +188,10 @@ export function SocialSection({ dict, initialSettings }: SocialSectionProps) {
                       }}
                       transition={{ duration: 0.5 }}
                       style={{
-                        background: `radial-gradient(circle, ${social.platformColor}25 0%, transparent 70%)`,
+                        background: `radial-gradient(circle, ${item.platformColor}25 0%, transparent 70%)`,
                       }}
                     />
 
-                    {/* Corner decorations */}
                     {[
                       { pos: "top-0 left-0", border: "border-t border-l", x: -4, y: -4 },
                       { pos: "top-0 right-0", border: "border-t border-r", x: 4, y: -4 },
@@ -215,20 +207,19 @@ export function SocialSection({ dict, initialSettings }: SocialSectionProps) {
                           x: isHovered ? corner.x : 0,
                           y: isHovered ? corner.y : 0,
                           borderColor: isHovered
-                            ? social.platformColor
+                            ? item.platformColor
                             : "transparent",
                         }}
                         transition={{ duration: 0.4, ease }}
                       />
                     ))}
 
-                    {/* Icon with rotation */}
                     <motion.div
                       className="relative z-10"
                       animate={{
                         rotate: isHovered ? 360 : 0,
                         color: isHovered
-                          ? social.platformColor
+                          ? item.platformColor
                           : "rgba(244,244,244,0.4)",
                       }}
                       transition={{
@@ -241,18 +232,17 @@ export function SocialSection({ dict, initialSettings }: SocialSectionProps) {
                   </motion.div>
                 </motion.div>
 
-                {/* Label */}
                 <div className="text-center">
                   <motion.p
                     className="font-semibold text-sm tracking-wider uppercase"
                     animate={{
                       color: isHovered
-                        ? social.platformColor
+                        ? item.platformColor
                         : "rgba(244,244,244,0.4)",
                     }}
                     transition={{ duration: 0.3 }}
                   >
-                    {social.name}
+                    {item.name}
                   </motion.p>
                   <motion.p
                     className="text-xs mt-0.5"
@@ -263,7 +253,7 @@ export function SocialSection({ dict, initialSettings }: SocialSectionProps) {
                     }}
                     transition={{ duration: 0.3 }}
                   >
-                    {social.handle}
+                    {item.handle}
                   </motion.p>
                 </div>
               </motion.a>

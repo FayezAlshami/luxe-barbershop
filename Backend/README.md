@@ -56,7 +56,6 @@ NEXT_PUBLIC_WS_URL=ws://127.0.0.1:8010
 | `app:import-legacy-sqlite` | Import from `_legacy_backup/barber_dev.db` |
 | `branch:provision-users` | Create admin + branch staff users |
 | `branch:sync-social-links` | Sync canonical social URLs |
-| `services:backfill-translations` | Backfill service translations |
 | `ws:serve` | Start WebSocket server |
 
 ## Default admin login (after provision)

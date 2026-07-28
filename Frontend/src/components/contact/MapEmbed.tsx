@@ -4,19 +4,20 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MapPin, Phone, Clock, MessageCircle, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { branches, getBranchMapEmbedSrc } from "@/lib/data/branches";
 import { GLOBAL_TIKTOK } from "@/lib/social";
 import { resolveBranchContact, telHref } from "@/lib/branch-contact";
 import { resolveBranchHours } from "@/lib/branch-hours";
+import { branchSocialUrls } from "@/lib/social";
 import { buildDirectWhatsAppUrl } from "@/lib/whatsapp";
 import { InstagramIcon, TikTokIcon, FacebookIcon } from "@/components/layout/SocialIcons";
 import {
-  SITE_SETTINGS_UPDATED_EVENT,
-  branchSocialUrls,
-  fetchPublicSiteSettingsClient,
-  type SiteSettings,
-} from "@/lib/api/site-settings";
-import type { Locale, Dictionary } from "@/types";
+  BRANCHES_UPDATED_EVENT,
+  fetchPublicBranchesClient,
+  getBranchMapEmbedSrc,
+  resolvePublicBranches,
+} from "@/lib/api/branches-public";
+import { siteText } from "@/lib/site-text";
+import type { PublicBranch, SiteText } from "@/types";
 
 const GOLD_PIN = "#C6A76A";
 
@@ -43,53 +44,76 @@ function GoldMapMarker() {
 }
 
 interface ContactSectionProps {
-  locale: Locale;
-  dict: Dictionary;
+  contact: SiteText["contact"];
+  branches: SiteText["branches"];
+  initialBranchList?: PublicBranch[] | null;
 }
 
-export function ContactSection({ locale, dict }: ContactSectionProps) {
-  const [activeBranch, setActiveBranch] = useState(branches[0]);
-  const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(null);
-  const branchContact = resolveBranchContact(activeBranch, siteSettings);
+export function ContactSection({
+  contact,
+  branches: branchesCopy,
+  initialBranchList,
+}: ContactSectionProps) {
+  const [branchList, setBranchList] = useState<PublicBranch[]>(() =>
+    resolvePublicBranches(initialBranchList),
+  );
+  const [activeBranch, setActiveBranch] = useState<PublicBranch>(
+    () => resolvePublicBranches(initialBranchList)[0]!,
+  );
+  const branchContact = resolveBranchContact(activeBranch);
 
   useEffect(() => {
-    void fetchPublicSiteSettingsClient().then(setSiteSettings);
-    const onUp = (ev: Event) => {
-      const ce = ev as CustomEvent<SiteSettings>;
-      if (ce.detail) setSiteSettings(ce.detail);
-      else void fetchPublicSiteSettingsClient().then(setSiteSettings);
+    const list = resolvePublicBranches(initialBranchList);
+    if (list.length) {
+      setBranchList(list);
+      setActiveBranch((prev) => list.find((b) => b.uuid === prev.uuid) ?? list[0]!);
+    }
+  }, [initialBranchList]);
+
+  useEffect(() => {
+    void fetchPublicBranchesClient().then((data) => {
+      if (!data?.length) return;
+      const list = resolvePublicBranches(data);
+      setBranchList(list);
+      setActiveBranch((prev) => list.find((b) => b.uuid === prev.uuid) ?? list[0]!);
+    });
+    const onUp = () => {
+      void fetchPublicBranchesClient().then((data) => {
+        if (!data?.length) return;
+        const list = resolvePublicBranches(data);
+        setBranchList(list);
+        setActiveBranch((prev) => list.find((b) => b.uuid === prev.uuid) ?? list[0]!);
+      });
     };
-    window.addEventListener(SITE_SETTINGS_UPDATED_EVENT, onUp as EventListener);
+    window.addEventListener(BRANCHES_UPDATED_EVENT, onUp as EventListener);
     return () =>
-      window.removeEventListener(SITE_SETTINGS_UPDATED_EVENT, onUp as EventListener);
+      window.removeEventListener(BRANCHES_UPDATED_EVENT, onUp as EventListener);
   }, []);
 
-  const branchSocial = branchSocialUrls(activeBranch, siteSettings);
+  const branchSocial = branchSocialUrls(activeBranch);
 
   return (
     <section className="section-padding bg-primary-dark">
       <div className="container-luxury">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
-          {/* Left: Contact Info */}
           <motion.div
             initial={{ opacity: 0, x: -30 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.7 }}
           >
-            {/* Branch Selector */}
             <div className="mb-8">
               <p className="text-light/40 text-xs uppercase tracking-widest font-semibold mb-4">
-                {dict.booking.selectBranch}
+                {siteText.booking.selectBranch}
               </p>
               <div className="flex flex-wrap gap-2">
-                {branches.map((branch) => (
+                {branchList.map((branch) => (
                   <button
-                    key={branch.id}
+                    key={branch.uuid}
                     type="button"
                     onClick={() => setActiveBranch(branch)}
                     className={`px-4 py-2 text-sm font-medium uppercase tracking-wider border transition-all duration-200 ${
-                      activeBranch.id === branch.id
+                      activeBranch.uuid === branch.uuid
                         ? "bg-gold text-primary-dark border-gold"
                         : "border-white/20 text-light/70 hover:border-gold/40 hover:text-light"
                     }`}
@@ -100,10 +124,9 @@ export function ContactSection({ locale, dict }: ContactSectionProps) {
               </div>
             </div>
 
-            {/* Branch Details */}
             <AnimatePresence mode="wait">
               <motion.div
-                key={activeBranch.id}
+                key={activeBranch.uuid}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
@@ -121,7 +144,7 @@ export function ContactSection({ locale, dict }: ContactSectionProps) {
                     </div>
                     <div>
                       <p className="text-light/40 text-xs uppercase tracking-widest font-semibold mb-1">
-                        {dict.contact.address}
+                        {contact.address}
                       </p>
                       <p className="text-light">{activeBranch.address}</p>
                       <p className="text-light/70">{activeBranch.city}</p>
@@ -138,8 +161,8 @@ export function ContactSection({ locale, dict }: ContactSectionProps) {
                           <div key={line.slot}>
                             <p className="text-light/40 text-xs uppercase tracking-widest font-semibold mb-1">
                               {line.type === "landline"
-                                ? dict.branches.landline
-                                : dict.contact.phone}
+                                ? branchesCopy.landline
+                                : contact.phone}
                             </p>
                             <a
                               href={telHref(line.number)}
@@ -159,16 +182,15 @@ export function ContactSection({ locale, dict }: ContactSectionProps) {
                     </div>
                     <div>
                       <p className="text-light/40 text-xs uppercase tracking-widest font-semibold mb-1">
-                        {dict.contact.hours}
+                        {contact.hours}
                       </p>
                       <p className="text-light/70 text-sm leading-relaxed">
-                        {resolveBranchHours(activeBranch, siteSettings, locale)}
+                        {resolveBranchHours(activeBranch)}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                {/* CTA Buttons */}
                 <div className="flex flex-col sm:flex-row gap-3 mb-10">
                   <a
                     href={buildDirectWhatsAppUrl(branchContact.whatsappNumber)}
@@ -178,7 +200,7 @@ export function ContactSection({ locale, dict }: ContactSectionProps) {
                   >
                     <Button className="w-full bg-green-600 hover:bg-green-500 text-white font-semibold tracking-wider uppercase text-xs rounded-none flex items-center justify-center gap-2">
                       <MessageCircle className="w-4 h-4" />
-                      {dict.contact.chatOnWhatsapp}
+                      {contact.chatOnWhatsapp}
                     </Button>
                   </a>
                   <a
@@ -194,21 +216,20 @@ export function ContactSection({ locale, dict }: ContactSectionProps) {
                       className="w-full border-gold/40 text-gold hover:bg-gold hover:text-primary-dark rounded-none text-xs tracking-wider uppercase bg-transparent flex items-center justify-center gap-2"
                     >
                       <Phone className="w-4 h-4" />
-                      {dict.contact.callUs}
+                      {contact.callUs}
                     </Button>
                   </a>
                 </div>
               </motion.div>
             </AnimatePresence>
 
-            {/* Social: TikTok = global; Instagram & Facebook = selected branch */}
             <div className="border-t border-white/10 pt-8">
               <p className="text-light/40 text-xs uppercase tracking-widest font-semibold mb-4">
-                {dict.contact.socialLinks}
+                {contact.socialLinks}
               </p>
               <AnimatePresence mode="wait">
                 <motion.div
-                  key={activeBranch.id}
+                  key={activeBranch.uuid}
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
@@ -224,30 +245,37 @@ export function ContactSection({ locale, dict }: ContactSectionProps) {
                     <TikTokIcon className="w-5 h-5" />
                     <span className="text-sm group-hover:text-gold">TikTok</span>
                   </a>
-                  <a
-                    href={branchSocial.instagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-light/50 hover:text-gold transition-colors group"
-                  >
-                    <InstagramIcon className="w-5 h-5" />
-                    <span className="text-sm group-hover:text-gold">{dict.branches.instagram}</span>
-                  </a>
-                  <a
-                    href={branchSocial.facebookUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-light/50 hover:text-gold transition-colors group"
-                  >
-                    <FacebookIcon className="w-5 h-5" />
-                    <span className="text-sm group-hover:text-gold">{dict.branches.facebook}</span>
-                  </a>
+                  {branchSocial.instagramUrl ? (
+                    <a
+                      href={branchSocial.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 text-light/50 hover:text-gold transition-colors group"
+                    >
+                      <InstagramIcon className="w-5 h-5" />
+                      <span className="text-sm group-hover:text-gold">
+                        {branchesCopy.instagram}
+                      </span>
+                    </a>
+                  ) : null}
+                  {branchSocial.facebookUrl ? (
+                    <a
+                      href={branchSocial.facebookUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 text-light/50 hover:text-gold transition-colors group"
+                    >
+                      <FacebookIcon className="w-5 h-5" />
+                      <span className="text-sm group-hover:text-gold">
+                        {branchesCopy.facebook}
+                      </span>
+                    </a>
+                  ) : null}
                 </motion.div>
               </AnimatePresence>
             </div>
           </motion.div>
 
-          {/* Right: Map */}
           <motion.div
             initial={{ opacity: 0, x: 30 }}
             whileInView={{ opacity: 1, x: 0 }}
@@ -257,30 +285,28 @@ export function ContactSection({ locale, dict }: ContactSectionProps) {
           >
             <AnimatePresence mode="wait">
               <motion.div
-                key={activeBranch.id}
+                key={activeBranch.uuid}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.4 }}
                 className="relative w-full flex-1 min-h-96 border border-gold/20 overflow-hidden bg-[#1a1816]"
               >
-                {/* Dark-styled map: iframe + overlays */}
                 <iframe
-                  src={getBranchMapEmbedSrc(activeBranch, locale)}
+                  src={getBranchMapEmbedSrc(activeBranch)}
                   width="100%"
                   height="100%"
                   style={{ border: 0, minHeight: "400px" }}
                   allowFullScreen
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
-                  title={`${activeBranch.name} - ${dict.contact.openInGoogleMaps}`}
+                  title={`${activeBranch.name} - ${contact.openInGoogleMaps}`}
                   className="absolute inset-0 h-full w-full brightness-[0.72] contrast-[1.1] saturate-[0.88]"
                 />
                 <div
                   className="pointer-events-none absolute inset-0 bg-gradient-to-b from-primary-dark/35 via-transparent to-primary-dark/45"
                   aria-hidden
                 />
-                {/* tip of SVG is at 93% of its height; top-[55%] accounts for the info-popup shift */}
                 <div className="pointer-events-none absolute left-1/2 top-[55%] z-[2] -translate-x-1/2 -translate-y-[93%]">
                   <GoldMapMarker />
                 </div>
@@ -288,7 +314,7 @@ export function ContactSection({ locale, dict }: ContactSectionProps) {
             </AnimatePresence>
 
             <a
-              href={activeBranch.mapUrl}
+              href={activeBranch.map_url ?? "#"}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex"
@@ -298,7 +324,7 @@ export function ContactSection({ locale, dict }: ContactSectionProps) {
                 className="w-full sm:w-auto border-gold/50 text-gold hover:bg-gold/10 rounded-none text-xs tracking-wider uppercase bg-transparent gap-2"
               >
                 <ExternalLink className="w-4 h-4" />
-                {dict.contact.openInGoogleMaps}
+                {contact.openInGoogleMaps}
               </Button>
             </a>
           </motion.div>

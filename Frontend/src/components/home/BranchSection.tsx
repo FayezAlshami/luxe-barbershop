@@ -5,24 +5,20 @@ import Image from "next/image";
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
 import { MapPin, Clock, ChevronRight } from "lucide-react";
 import { BranchPhoneLines } from "@/components/branches/BranchPhoneLines";
-import { branches } from "@/lib/data/branches";
 import { resolveBranchHours } from "@/lib/branch-hours";
+import { branchSocialUrls } from "@/lib/social";
 import { InstagramIcon, FacebookIcon } from "@/components/layout/SocialIcons";
-import type { Locale, Dictionary } from "@/types";
+import type { PublicBranch, SiteText } from "@/types";
 import {
-  SITE_SETTINGS_UPDATED_EVENT,
-  apiAssetUrl,
-  branchSocialUrls,
-  fetchPublicSiteSettingsClient,
-  withBasePath,
-  type SiteSettings,
-} from "@/lib/api/site-settings";
+  BRANCHES_UPDATED_EVENT,
+  fetchPublicBranchesClient,
+  resolvePublicBranches,
+} from "@/lib/api/branches-public";
+import { apiAssetUrl, withBasePath } from "@/lib/api/site-settings";
 
 interface BranchSectionProps {
-  locale: Locale;
-  dict: Dictionary;
-  /** From SSR — avoids client fetch on mount when defined. */
-  initialSettings?: SiteSettings | null;
+  branchesCopy: SiteText["branches"];
+  initialBranches?: PublicBranch[] | null;
 }
 
 function fallbackPublicSrc(image: string): string {
@@ -31,13 +27,10 @@ function fallbackPublicSrc(image: string): string {
   return withBasePath(p);
 }
 
-function branchImageSrc(
-  site: SiteSettings | null,
-  branchId: string,
-  fallback: string,
-): string {
-  const custom = site?.branch_section_images?.[branchId];
-  if (custom) return apiAssetUrl(custom) ?? fallbackPublicSrc(fallback);
+function branchImageSrc(branch: PublicBranch, fallback: string): string {
+  if (branch.hero_image_url) {
+    return apiAssetUrl(branch.hero_image_url) ?? branch.hero_image_url;
+  }
   return fallbackPublicSrc(fallback);
 }
 
@@ -68,52 +61,68 @@ const detailItemVariants = {
 };
 
 export function BranchSection({
-  locale,
-  dict,
-  initialSettings,
+  branchesCopy,
+  initialBranches,
 }: BranchSectionProps) {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(
-    initialSettings ?? null,
+  const [branchList, setBranchList] = useState<PublicBranch[]>(() =>
+    resolvePublicBranches(initialBranches),
   );
-  const activeBranch = branches[activeIndex];
+  const [activeIndex, setActiveIndex] = useState(0);
+  const activeBranch = branchList[activeIndex] ?? branchList[0];
 
   useEffect(() => {
-    void fetchPublicSiteSettingsClient().then(setSiteSettings);
-    const onUp = (ev: Event) => {
-      const ce = ev as CustomEvent<SiteSettings>;
-      if (ce.detail) setSiteSettings(ce.detail);
-      else void fetchPublicSiteSettingsClient().then(setSiteSettings);
-    };
-    window.addEventListener(SITE_SETTINGS_UPDATED_EVENT, onUp as EventListener);
-    return () =>
-      window.removeEventListener(
-        SITE_SETTINGS_UPDATED_EVENT,
-        onUp as EventListener,
-      );
-  }, [initialSettings]);
+    if (initialBranches?.length) setBranchList(resolvePublicBranches(initialBranches));
+  }, [initialBranches]);
 
-  const heroSrc = useMemo(
+  useEffect(() => {
+    void fetchPublicBranchesClient().then((data) => {
+      if (data?.length) setBranchList(resolvePublicBranches(data));
+    });
+    const onUp = () => {
+      void fetchPublicBranchesClient().then((data) => {
+        if (data?.length) setBranchList(resolvePublicBranches(data));
+      });
+    };
+    window.addEventListener(BRANCHES_UPDATED_EVENT, onUp as EventListener);
+    return () =>
+      window.removeEventListener(BRANCHES_UPDATED_EVENT, onUp as EventListener);
+  }, []);
+
+  const branchSources = useMemo(
     () =>
-      branchImageSrc(siteSettings, activeBranch.id, activeBranch.image),
-    [siteSettings, activeBranch.id, activeBranch.image],
+      branchList.map((branch) => {
+        const src = branchImageSrc(branch, "/branches/dordrechtPhoto.jpeg");
+        return {
+          id: branch.uuid,
+          name: branch.name,
+          src,
+          unoptimized: imageNeedsUnoptimized(src),
+        };
+      }),
+    [branchList],
   );
 
-  const heroUnopt = imageNeedsUnoptimized(heroSrc);
+  useEffect(() => {
+    branchSources.forEach(({ src }) => {
+      const img = new window.Image();
+      img.src = src;
+    });
+  }, [branchSources]);
+
+  if (!activeBranch) return null;
 
   return (
     <section className="section-padding bg-primary-dark">
       <div className="container-luxury">
-        {/* Header */}
         <div className="text-center mb-16">
           <motion.h2
-            className="font-heading text-4xl md:text-5xl font-bold text-light gold-underline gold-underline-center"
+            className="font-heading text-4xl md:text-5xl font-bold text-light"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.1 }}
           >
-            {dict.branches.title}
+            {branchesCopy.title}
           </motion.h2>
           <motion.p
             className="text-light/60 mt-6 max-w-xl mx-auto"
@@ -122,11 +131,10 @@ export function BranchSection({
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.2 }}
           >
-            {dict.branches.subtitle}
+            {branchesCopy.subtitle}
           </motion.p>
         </div>
 
-        {/* Interactive Layout */}
         <motion.div
           className="grid grid-cols-1 lg:grid-cols-2 gap-0 border border-white/10"
           initial={{ opacity: 0, y: 30 }}
@@ -134,9 +142,7 @@ export function BranchSection({
           viewport={{ once: true }}
           transition={{ duration: 0.7 }}
         >
-          {/* Left: Cinematic Image */}
           <div className="relative h-80 lg:h-auto lg:min-h-[560px] overflow-hidden bg-primary-dark">
-            {/* Branch counter */}
             <div className="absolute top-6 left-6 z-20 flex items-baseline gap-1">
               <motion.span
                 key={activeIndex}
@@ -149,71 +155,74 @@ export function BranchSection({
               </motion.span>
               <span className="text-light/20 text-lg mx-1">/</span>
               <span className="text-light/25 text-lg">
-                {String(branches.length).padStart(2, "0")}
+                {String(branchList.length).padStart(2, "0")}
               </span>
             </div>
 
-            {/* Image crossfade with wipe */}
-            <AnimatePresence>
-              <motion.div
-                key={activeBranch.id}
-                className="absolute inset-0"
-                initial={{ clipPath: "inset(100% 0 0 0)" }}
-                animate={{ clipPath: "inset(0% 0 0 0)" }}
-                exit={{ opacity: 0, scale: 1.06, filter: "blur(4px)" }}
-                transition={{
-                  clipPath: {
-                    duration: 1.4,
-                    ease: [0.22, 1, 0.36, 1],
-                  },
-                  opacity: { duration: 0.8 },
-                  scale: { duration: 1.2 },
-                  filter: { duration: 0.8 },
-                }}
-              >
-                {/* Ken Burns zoom */}
-                <div className="absolute inset-0 animate-ken-burns">
-                  <Image
-                    src={heroSrc}
-                    alt={`${activeBranch.name} branch`}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                    unoptimized={heroUnopt}
-                  />
-                </div>
-
-                {/* Cinematic gradient overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-primary-dark/70 via-primary-dark/15 to-primary-dark/25" />
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-primary-dark/30" />
-
-                {/* Branch name overlay */}
+            {branchSources.map((branchImage, i) => {
+              const isActive = branchImage.id === activeBranch.uuid;
+              return (
                 <motion.div
-                  className="absolute bottom-8 left-8 z-10"
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  key={branchImage.id}
+                  className="absolute inset-0"
+                  initial={false}
+                  animate={{ opacity: isActive ? 1 : 0 }}
                   transition={{
-                    duration: 0.9,
-                    delay: 0.5,
+                    duration: 0.65,
                     ease: [0.22, 1, 0.36, 1],
                   }}
+                  style={{
+                    zIndex: isActive ? 2 : 1,
+                    pointerEvents: isActive ? "auto" : "none",
+                  }}
+                  aria-hidden={!isActive}
                 >
-                  <span className="text-gold/80 text-[10px] font-semibold uppercase tracking-[0.3em]">
-                    LUXE Barber
-                  </span>
-                  <p className="font-heading text-3xl font-bold text-light mt-1">
-                    {activeBranch.name}
-                  </p>
+                  <div
+                    className={`absolute inset-0 ${isActive ? "animate-ken-burns" : ""}`}
+                  >
+                    <Image
+                      src={branchImage.src}
+                      alt={`${branchImage.name} branch`}
+                      fill
+                      className="object-cover"
+                      sizes="(max-width: 1024px) 100vw, 50vw"
+                      unoptimized={branchImage.unoptimized}
+                      priority={i === 0}
+                    />
+                  </div>
                 </motion.div>
+              );
+            })}
+
+            <div className="absolute inset-0 z-[3] bg-gradient-to-t from-primary-dark/70 via-primary-dark/15 to-primary-dark/25 pointer-events-none" />
+            <div className="absolute inset-0 z-[3] bg-gradient-to-r from-transparent via-transparent to-primary-dark/30 pointer-events-none" />
+
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeBranch.uuid}
+                className="absolute bottom-8 left-8 z-10"
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{
+                  duration: 0.55,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+              >
+                <span className="text-gold/80 text-[10px] font-semibold uppercase tracking-[0.3em]">
+                  LUXE Barber
+                </span>
+                <p className="font-heading text-3xl font-bold text-light mt-1">
+                  {activeBranch.name}
+                </p>
               </motion.div>
             </AnimatePresence>
 
-            {/* Progress bar */}
             <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-white/5 z-20">
               <motion.div
                 className="h-full bg-gold/70"
                 animate={{
-                  width: `${((activeIndex + 1) / branches.length) * 100}%`,
+                  width: `${((activeIndex + 1) / branchList.length) * 100}%`,
                 }}
                 transition={{
                   duration: 1,
@@ -223,16 +232,15 @@ export function BranchSection({
             </div>
           </div>
 
-          {/* Right: Branch List */}
           <LayoutGroup>
             <div className="bg-secondary-dark/60 p-8 lg:p-12 flex flex-col gap-0">
-              {branches.map((branch, i) => {
-                const isActive = branch.id === activeBranch.id;
-                const social = branchSocialUrls(branch, siteSettings);
+              {branchList.map((branch, i) => {
+                const isActive = branch.uuid === activeBranch.uuid;
+                const social = branchSocialUrls(branch);
 
                 return (
                   <div
-                    key={branch.id}
+                    key={branch.uuid}
                     className={`group relative cursor-pointer border-b last:border-b-0 transition-colors duration-500 ${
                       isActive ? "border-gold/30" : "border-white/8"
                     }`}
@@ -240,7 +248,6 @@ export function BranchSection({
                     onClick={() => setActiveIndex(i)}
                   >
                     <div className="relative py-6 pl-6">
-                      {/* Animated gold indicator */}
                       {isActive && (
                         <motion.div
                           layoutId="branch-indicator"
@@ -252,7 +259,6 @@ export function BranchSection({
                         />
                       )}
 
-                      {/* Branch name + number */}
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-4">
                           <span
@@ -281,7 +287,6 @@ export function BranchSection({
                         />
                       </div>
 
-                      {/* Expanded details */}
                       <AnimatePresence mode="wait">
                         {isActive && (
                           <motion.div
@@ -320,8 +325,7 @@ export function BranchSection({
                               >
                                 <BranchPhoneLines
                                   branch={branch}
-                                  siteSettings={siteSettings}
-                                  dict={dict}
+                                  branchesCopy={branchesCopy}
                                 />
                               </motion.div>
                               <motion.div
@@ -333,7 +337,7 @@ export function BranchSection({
                                 custom={2}
                               >
                                 <Clock className="w-3.5 h-3.5 text-gold mt-0.5 flex-shrink-0" />
-                                <span>{resolveBranchHours(branch, siteSettings, locale)}</span>
+                                <span>{resolveBranchHours(branch)}</span>
                               </motion.div>
                             </div>
                             <motion.div
@@ -345,38 +349,41 @@ export function BranchSection({
                               custom={3}
                             >
                               <a
-                                href={branch.mapUrl}
+                                href={branch.map_url ?? "#"}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1.5 text-gold text-xs font-semibold uppercase tracking-widest hover:text-gold-light transition-colors duration-300"
                               >
-                                {dict.branches.viewOnMap}
+                                {branchesCopy.viewOnMap}
                                 <ChevronRight className="w-3 h-3" />
                               </a>
-                              <a
-                                href={social.instagramUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-light/55 hover:text-gold text-xs font-semibold uppercase tracking-widest transition-colors duration-300"
-                              >
-                                <InstagramIcon className="w-4 h-4" />
-                                {dict.branches.instagram}
-                              </a>
-                              <a
-                                href={social.facebookUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-light/55 hover:text-gold text-xs font-semibold uppercase tracking-widest transition-colors duration-300"
-                              >
-                                <FacebookIcon className="w-4 h-4" />
-                                {dict.branches.facebook}
-                              </a>
+                              {social.instagramUrl ? (
+                                <a
+                                  href={social.instagramUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 text-light/55 hover:text-gold text-xs font-semibold uppercase tracking-widest transition-colors duration-300"
+                                >
+                                  <InstagramIcon className="w-4 h-4" />
+                                  {branchesCopy.instagram}
+                                </a>
+                              ) : null}
+                              {social.facebookUrl ? (
+                                <a
+                                  href={social.facebookUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 text-light/55 hover:text-gold text-xs font-semibold uppercase tracking-widest transition-colors duration-300"
+                                >
+                                  <FacebookIcon className="w-4 h-4" />
+                                  {branchesCopy.facebook}
+                                </a>
+                              ) : null}
                             </motion.div>
                           </motion.div>
                         )}
                       </AnimatePresence>
 
-                      {/* Collapsed: address only */}
                       {!isActive && (
                         <p className="text-light/30 text-sm pl-8 transition-colors duration-500 group-hover:text-light/50">
                           {branch.address}, {branch.city}

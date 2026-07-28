@@ -7,10 +7,10 @@ import {
   patchAdminUser,
   type AdminUserRow,
 } from "@/lib/api/admin-users";
-import type { Dictionary } from "@/types";
+import type { SiteText } from "@/types";
 
 type StaffAccountPanelProps = {
-  copy: Dictionary["admin"]["staffAccount"];
+  copy: SiteText["admin"]["staffAccount"];
 };
 
 export function StaffAccountPanel({ copy }: StaffAccountPanelProps) {

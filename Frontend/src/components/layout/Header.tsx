@@ -6,21 +6,19 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LanguageSwitcher } from "./LanguageSwitcher";
 import { FullscreenMenu } from "./FullscreenMenu";
 import { HomeLogoLink } from "@/components/layout/HomeLogoLink";
 import { SiteLogoImage } from "@/components/layout/SiteLogoImage";
 import { useSiteBrandWordmark } from "@/lib/site-logo-client";
 import type { SiteSettings } from "@/lib/api/site-settings";
-import type { Locale, Dictionary } from "@/types";
+import type { SiteText } from "@/types";
 
 interface HeaderProps {
-  locale: Locale;
-  dict: Dictionary;
+  nav: SiteText["nav"];
   siteSettings?: SiteSettings | null;
 }
 
-export function Header({ locale, dict, siteSettings }: HeaderProps) {
+export function Header({ nav, siteSettings }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
@@ -34,15 +32,15 @@ export function Header({ locale, dict, siteSettings }: HeaderProps) {
   }, []);
 
   const navLinks = [
-    { href: `/${locale}`, label: dict.nav.home },
-    { href: `/${locale}/services`, label: dict.nav.services },
-    { href: `/${locale}/gallery`, label: dict.nav.gallery },
-    { href: `/${locale}/about`, label: dict.nav.about },
-    { href: `/${locale}/contact`, label: dict.nav.contact },
+    { href: "/", label: nav.home },
+    { href: "/services", label: nav.services },
+    { href: "/gallery", label: nav.gallery },
+    { href: "/about", label: nav.about },
+    { href: "/contact", label: nav.contact },
   ];
 
   const isActive = (href: string) => {
-    if (href === `/${locale}`) return pathname === `/${locale}` || pathname === `/${locale}/`;
+    if (href === "/") return pathname === "/" || pathname === "";
     return pathname.startsWith(href);
   };
 
@@ -54,7 +52,6 @@ export function Header({ locale, dict, siteSettings }: HeaderProps) {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
       >
-        {/* Background layer with transition */}
         <div
           className="absolute inset-0 transition-all duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{
@@ -75,11 +72,7 @@ export function Header({ locale, dict, siteSettings }: HeaderProps) {
             className="flex items-center justify-between transition-[height] duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{ height: scrolled ? 64 : 80 }}
           >
-            {/* Logo */}
-            <HomeLogoLink
-              locale={locale}
-              className="group flex items-center gap-2"
-            >
+            <HomeLogoLink className="group flex items-center gap-2">
               <SiteLogoImage
                 initialSettings={siteSettings}
                 className="h-9 w-9 object-contain transition-transform duration-500 group-hover:scale-105"
@@ -90,7 +83,6 @@ export function Header({ locale, dict, siteSettings }: HeaderProps) {
               </span>
             </HomeLogoLink>
 
-            {/* Desktop Nav */}
             <nav className="hidden md:flex items-center gap-8">
               {navLinks.map((link) => (
                 <Link
@@ -110,13 +102,11 @@ export function Header({ locale, dict, siteSettings }: HeaderProps) {
               ))}
             </nav>
 
-            {/* Right side: Language + Book CTA */}
             <div className="hidden md:flex items-center gap-4">
-              <LanguageSwitcher locale={locale} pathname={pathname} />
-              <a
-                href={`/${locale}#booking`}
+              <Link
+                href="/#booking"
                 onClick={(e) => {
-                  if (pathname === `/${locale}` || pathname === `/${locale}/`) {
+                  if (pathname === "/" || pathname === "") {
                     e.preventDefault();
                     document.getElementById("booking")?.scrollIntoView({
                       behavior: "smooth",
@@ -129,14 +119,12 @@ export function Header({ locale, dict, siteSettings }: HeaderProps) {
                   size="sm"
                   className="bg-gold text-primary-dark hover:bg-gold-light font-semibold tracking-wider uppercase text-xs px-6 gold-glow transition-all duration-300"
                 >
-                  {dict.nav.bookNow}
+                  {nav.bookNow}
                 </Button>
-              </a>
+              </Link>
             </div>
 
-            {/* Mobile: Language + Hamburger */}
             <div className="flex md:hidden items-center gap-3">
-              <LanguageSwitcher locale={locale} pathname={pathname} compact />
               <motion.button
                 type="button"
                 onClick={() => setMobileOpen(true)}
@@ -151,12 +139,10 @@ export function Header({ locale, dict, siteSettings }: HeaderProps) {
         </div>
       </motion.header>
 
-      {/* Fullscreen overlay menu */}
       <FullscreenMenu
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
-        locale={locale}
-        dict={dict}
+        nav={nav}
         siteSettings={siteSettings}
       />
     </>

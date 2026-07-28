@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CalendarOff, Trash2 } from "lucide-react";
-import { useParams } from "next/navigation";
 
 import { AdminDatePicker } from "@/components/admin/AdminDatePicker";
 import {
@@ -11,20 +10,24 @@ import {
   fetchAdminClosedDays,
   type ClosedDayRow,
 } from "@/lib/api/admin-closed-days";
-import { ADMIN_LAYOUT_RTL } from "@/lib/admin/layout-direction";
-import { defaultLocale, locales as appLocales, localeTags } from "@/lib/i18n/config";
-import type { Dictionary, Locale } from "@/types";
+import type { SiteText } from "@/types";
 
-type Copy = Dictionary["admin"]["closedDays"];
+type Copy = SiteText["admin"]["closedDays"];
 
-function formatClosedDate(iso: string, locale: Locale): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  if (!y || !m || !d) return iso;
-  const date = new Date(y, m - 1, d);
-  return date.toLocaleDateString(localeTags[locale], {
-    weekday: "long",
+function parseIsoLocal(iso: string): Date | null {
+  if (!iso?.trim()) return null;
+  const [y, m, d] = iso.split("-").map((x) => Number(x));
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d);
+}
+
+function formatClosedDate(iso: string): string {
+  const date = parseIsoLocal(iso);
+  if (!date) return iso;
+  return date.toLocaleDateString("en-GB", {
+    weekday: "short",
     day: "numeric",
-    month: "long",
+    month: "short",
     year: "numeric",
   });
 }
@@ -38,14 +41,7 @@ function todayIsoLocal(): string {
 }
 
 export function ClosedDaysPanel({ copy }: { copy: Copy }) {
-  const rtl = ADMIN_LAYOUT_RTL;
-  const params = useParams();
-  const raw =
-    typeof params?.locale === "string" ? params.locale : defaultLocale;
-  const locale = (
-    appLocales.includes(raw as Locale) ? raw : defaultLocale
-  ) as Locale;
-
+  
   const [items, setItems] = useState<ClosedDayRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [pickDate, setPickDate] = useState("");
@@ -109,7 +105,7 @@ export function ClosedDaysPanel({ copy }: { copy: Copy }) {
 
   return (
     <section
-      dir={rtl ? "rtl" : "ltr"}
+     
       className="rounded-2xl border border-white/10 bg-white/[0.02] p-6 md:p-8"
     >
       <div className="mb-6 flex items-start gap-3">
@@ -177,7 +173,7 @@ export function ClosedDaysPanel({ copy }: { copy: Copy }) {
             >
               <div>
                 <p className="text-sm font-medium text-light">
-                  {formatClosedDate(row.closed_date, locale)}
+                  {formatClosedDate(row.closed_date)}
                 </p>
                 {row.label ? (
                   <p className="mt-0.5 text-xs text-light/45">{row.label}</p>

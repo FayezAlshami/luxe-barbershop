@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Services\GalleryService;
+use App\Support\PublicContentCache;
+use App\Support\PublicJsonResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -12,7 +14,12 @@ class GalleryController extends Controller
 
     public function publicList(): JsonResponse
     {
-        return response()->json($this->gallery->publicList());
+        return PublicJsonResponse::cached(
+            PublicContentCache::GROUP_GALLERY,
+            'list',
+            config('barber.cache.ttl.gallery'),
+            fn () => $this->gallery->publicList(),
+        );
     }
 
     public function adminList(): JsonResponse

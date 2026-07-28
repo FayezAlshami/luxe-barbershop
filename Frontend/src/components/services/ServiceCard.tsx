@@ -6,54 +6,37 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Clock, Star, ArrowUpRight } from "lucide-react";
 import { ServiceBookingChoiceModal } from "@/components/booking/ServiceBookingChoiceModal";
-import { getInstanceBranch } from "@/lib/branch-instance";
+import { getInstancePublicBranch } from "@/lib/branch-instance";
 import { resolveInstanceFooterContact } from "@/lib/branch-contact";
 import { bookingUrlWithService } from "@/lib/booking/deep-link";
-import {
-  fetchPublicSiteSettingsClient,
-  SITE_SETTINGS_UPDATED_EVENT,
-  type SiteSettings,
-} from "@/lib/api/site-settings";
+import { fetchPublicBranchesClient, resolvePublicBranches } from "@/lib/api/branches-public";
 import { buildServiceInquiryWhatsAppUrl } from "@/lib/whatsapp";
-import type { Locale, Dictionary, Service } from "@/types";
+import type { SiteText, Service } from "@/types";
 
 interface ServiceCardProps {
   service: Service;
-  locale: Locale;
-  dict: Dictionary;
+  servicesCopy: SiteText["services"];
+  booking: SiteText["booking"];
   index: number;
 }
 
-const POPULAR_LABELS: Record<Locale, string> = {
-  en: "Popular",
-  ar: "الأكثر طلبًا",
-  fr: "Populaire",
-  nl: "Populair",
-  tr: "Popüler",
-};
+const POPULAR_LABEL = "Popular";
 
-export function ServiceCard({ service, locale, dict, index }: ServiceCardProps) {
+export function ServiceCard({ service, servicesCopy, booking, index }: ServiceCardProps) {
   const router = useRouter();
   const [hovered, setHovered] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
-  const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(null);
+  const [branchList, setBranchList] = useState(() => resolvePublicBranches(null));
   const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    void fetchPublicSiteSettingsClient().then(setSiteSettings);
-    const onUp = (ev: Event) => {
-      const ce = ev as CustomEvent<SiteSettings>;
-      if (ce.detail) setSiteSettings(ce.detail);
-      else void fetchPublicSiteSettingsClient().then(setSiteSettings);
-    };
-    window.addEventListener(SITE_SETTINGS_UPDATED_EVENT, onUp as EventListener);
-    return () =>
-      window.removeEventListener(SITE_SETTINGS_UPDATED_EVENT, onUp as EventListener);
+    void fetchPublicBranchesClient().then((data) => {
+      if (data?.length) setBranchList(resolvePublicBranches(data));
+    });
   }, []);
 
   const whatsappNumber = resolveInstanceFooterContact(
-    siteSettings,
-    getInstanceBranch(),
+    getInstancePublicBranch(branchList),
   ).whatsappNumber;
 
   const handleEnter = useCallback(() => setHovered(true), []);
@@ -61,14 +44,11 @@ export function ServiceCard({ service, locale, dict, index }: ServiceCardProps) 
 
   function handleBookWebsite() {
     setModalOpen(false);
-    router.push(bookingUrlWithService(locale, service.id));
+    router.push(bookingUrlWithService(service.id));
   }
 
   function handleBookWhatsApp() {
-    const url = buildServiceInquiryWhatsAppUrl(
-      locale,
-      service,
-      dict.services.minutes,
+    const url = buildServiceInquiryWhatsAppUrl(service, servicesCopy.minutes,
       whatsappNumber,
     );
     setModalOpen(false);
@@ -80,9 +60,8 @@ export function ServiceCard({ service, locale, dict, index }: ServiceCardProps) 
       <ServiceBookingChoiceModal
         open={modalOpen}
         service={service}
-        locale={locale}
-        copy={dict.booking}
-        minutesLabel={dict.services.minutes}
+        copy={booking}
+        minutesLabel={servicesCopy.minutes}
         onClose={() => setModalOpen(false)}
         onBookWebsite={handleBookWebsite}
         onBookWhatsApp={handleBookWhatsApp}
@@ -152,7 +131,7 @@ export function ServiceCard({ service, locale, dict, index }: ServiceCardProps) 
           {service.popular && (
             <div className="absolute top-3 right-3 z-10 flex items-center gap-1 bg-gold text-primary-dark text-[9px] font-bold uppercase tracking-[0.15em] px-2.5 py-1.5">
               <Star className="w-2 h-2" fill="currentColor" />
-              {POPULAR_LABELS[locale]}
+              {POPULAR_LABEL}
             </div>
           )}
         </div>
@@ -168,11 +147,11 @@ export function ServiceCard({ service, locale, dict, index }: ServiceCardProps) 
               className="font-heading text-xl font-bold mb-2.5 transition-colors duration-400"
               style={{ color: hovered ? "#c6a76a" : "#f4f4f4" }}
             >
-              {service.name[locale]}
+              {service.name}
             </h3>
 
             <p className="text-light/65 text-sm leading-relaxed">
-              {service.description[locale]}
+              {service.description}
             </p>
           </div>
 
@@ -181,7 +160,7 @@ export function ServiceCard({ service, locale, dict, index }: ServiceCardProps) 
           <div className="flex items-end justify-between mb-5">
             <div>
               <span className="text-light/35 text-[10px] uppercase tracking-widest block mb-0.5">
-                {dict.admin.servicesAdmin.price}
+                {"Price"}
               </span>
               <span
                 className="font-heading font-bold text-gold transition-all duration-400 leading-none"
@@ -196,7 +175,7 @@ export function ServiceCard({ service, locale, dict, index }: ServiceCardProps) 
               style={{ borderColor: hovered ? "rgba(198,167,106,0.25)" : undefined }}
             >
               <Clock className="w-3 h-3" />
-              {service.duration} {dict.services.minutes}
+              {service.duration} {servicesCopy.minutes}
             </span>
           </div>
 
@@ -223,7 +202,7 @@ export function ServiceCard({ service, locale, dict, index }: ServiceCardProps) 
                 color: hovered ? "#0f0f0f" : "#c6a76a",
               }}
             >
-              {dict.services.bookButton}
+              {servicesCopy.bookButton}
               <ArrowUpRight
                 className="w-3.5 h-3.5 transition-transform duration-300"
                 style={{ transform: hovered ? "translate(2px,-2px)" : "translate(0,0)" }}

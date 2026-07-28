@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Services\ReviewService;
+use App\Support\PublicContentCache;
+use App\Support\PublicJsonResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -12,7 +14,12 @@ class ReviewsController extends Controller
 
     public function publicList(): JsonResponse
     {
-        return response()->json($this->reviews->publicList());
+        return PublicJsonResponse::cached(
+            PublicContentCache::GROUP_REVIEWS,
+            'list',
+            config('barber.cache.ttl.reviews'),
+            fn () => $this->reviews->publicList(),
+        );
     }
 
     public function adminList(): JsonResponse

@@ -1,16 +1,11 @@
-import { getDictionary } from "@/lib/i18n/get-dictionary";
-import type { Locale } from "@/types";
 import { ReviewsManager } from "@/components/admin/ReviewsManager";
+import { siteText } from "@/lib/site-text";
 
-export default async function AdminReviewsPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale } = await params;
-  const dict = await getDictionary(locale as Locale);
-
+export default function AdminReviewsPage() {
   return (
-    <ReviewsManager reviews={dict.admin.reviews} shell={dict.admin.shell} />
+    <ReviewsManager
+      reviews={siteText.admin.reviews}
+      shell={siteText.admin.shell}
+    />
   );
 }

@@ -7,11 +7,11 @@ import { ChevronRight } from "lucide-react";
 import { getFeaturedServices } from "@/lib/data/services";
 import { fetchPublicServices } from "@/lib/api/services-public";
 import { ServiceCard } from "@/components/services/ServiceCard";
-import type { Locale, Dictionary, Service } from "@/types";
+import type { SiteText, Service } from "@/types";
 
 interface ServicesPreviewProps {
-  locale: Locale;
-  dict: Dictionary;
+  servicesCopy: SiteText["services"];
+  booking: SiteText["booking"];
   /** From SSR — skips client fetch when defined. */
   initialServices?: Service[] | null;
 }
@@ -23,8 +23,8 @@ function pickFeatured(all: Service[]): Service[] {
 }
 
 export function ServicesPreview({
-  locale,
-  dict,
+  servicesCopy,
+  booking,
   initialServices,
 }: ServicesPreviewProps) {
   const [featured, setFeatured] = useState<Service[]>(() => {
@@ -60,13 +60,13 @@ export function ServicesPreview({
         {/* Section Header */}
         <div className="text-center mb-16">
           <motion.h2
-            className="font-heading text-4xl md:text-5xl font-bold text-light mb-4 gold-underline gold-underline-center"
+            className="font-heading text-4xl md:text-5xl font-bold text-light mb-4"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.1 }}
           >
-            {dict.services.title}
+            {servicesCopy.title}
           </motion.h2>
           <motion.p
             className="text-light/60 mt-6 max-w-xl mx-auto"
@@ -75,7 +75,7 @@ export function ServicesPreview({
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.2 }}
           >
-            {dict.services.subtitle}
+            {servicesCopy.subtitle}
           </motion.p>
         </div>
 
@@ -85,8 +85,8 @@ export function ServicesPreview({
             <ServiceCard
               key={service.id}
               service={service}
-              locale={locale}
-              dict={dict}
+              servicesCopy={servicesCopy}
+              booking={booking}
               index={i}
             />
           ))}
@@ -101,10 +101,10 @@ export function ServicesPreview({
           transition={{ duration: 0.5, delay: 0.3 }}
         >
           <Link
-            href={`/${locale}/services`}
+            href={`/services`}
             className="inline-flex items-center gap-2 text-gold hover:text-gold-light text-sm font-medium tracking-wider uppercase transition-colors duration-200 group"
           >
-            {dict.services.viewAll}
+            {servicesCopy.viewAll}
             <ChevronRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
           </Link>
         </motion.div>

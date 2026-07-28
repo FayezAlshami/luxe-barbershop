@@ -3,11 +3,15 @@
 namespace App\Services;
 
 use App\Models\ReviewImage;
+use App\Support\ContentCacheInvalidator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
 class ReviewService
 {
+    public function __construct(
+        private readonly TenantContext $tenant,
+    ) {}
     private const ALLOWED = ['jpg', 'jpeg', 'png', 'webp'];
 
     private const MAX_BYTES = 10 * 1024 * 1024;
@@ -26,8 +30,9 @@ class ReviewService
     {
         $filename = $this->store($file);
 
-        return ReviewImage::create([
+        $image = ReviewImage::create([
             'id' => (string) Str::uuid(),
+            'tenant_id' => $this->tenant->id(),
             'filename' => $filename,
             'reviewer_name' => $meta['reviewer_name'] ?? '',
             'sort_order' => (int) ($meta['sort_order'] ?? 0),
@@ -35,12 +40,16 @@ class ReviewService
                 ? $meta['display_mode'] : 'portrait',
             'created_at' => now('UTC'),
         ]);
+        ContentCacheInvalidator::reviewsChanged();
+
+        return $image;
     }
 
     public function update(string $id, array $data): ReviewImage
     {
         $image = ReviewImage::findOrFail($id);
         $image->update($data);
+        ContentCacheInvalidator::reviewsChanged();
 
         return $image;
     }
@@ -50,6 +59,7 @@ class ReviewService
         $image = ReviewImage::findOrFail($id);
         \Storage::disk('reviews')->delete($image->filename);
         $image->delete();
+        ContentCacheInvalidator::reviewsChanged();
     }
 
     private function store(UploadedFile $file): string

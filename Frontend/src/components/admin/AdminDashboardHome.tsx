@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -24,8 +23,7 @@ import {
   type AdminAppointmentRow,
 } from "@/lib/api/admin-appointments";
 import { fetchAdminAnalytics } from "@/lib/api/admin-analytics";
-import type { Dictionary } from "@/types";
-import type { Locale } from "@/types";
+import type { SiteText } from "@/types";
 
 /* ── helpers ─────────────────────────────────────────────── */
 function todayIso(): string {
@@ -60,9 +58,9 @@ function fmtDate(iso: string): string {
 
 /* ── types ───────────────────────────────────────────────── */
 type AdminDashboardHomeProps = {
-  dashboard: Dictionary["admin"]["dashboard"];
+  dashboard: SiteText["admin"]["dashboard"];
   shell: Pick<
-    Dictionary["admin"]["shell"],
+    SiteText["admin"]["shell"],
     | "navOurWork"
     | "navAppointments"
     | "navServices"
@@ -70,7 +68,7 @@ type AdminDashboardHomeProps = {
     | "navReviews"
     | "navSettings"
   >;
-  locale: Locale;
+  
 };
 
 type Stats = {
@@ -146,12 +144,8 @@ function StatusPill({ status }: { status: string }) {
 export function AdminDashboardHome({
   dashboard,
   shell,
-  locale,
 }: AdminDashboardHomeProps) {
-  const params = useParams();
-  const resolved =
-    typeof params?.locale === "string" ? params.locale : locale;
-  const base = `/${resolved}/admin/dashboard`;
+  const base = "/admin/dashboard";
 
   const [role, setRole] = useState<"admin" | "staff" | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
@@ -346,7 +340,7 @@ export function AdminDashboardHome({
               />
               <StatCard
                 label="Top Service"
-                value={stats?.topService ?? "—"}
+                value={stats?.topService ?? "N/A"}
                 icon={Star}
                 color="border-violet-500/12 bg-violet-500/[0.03]"
               />
@@ -387,7 +381,7 @@ export function AdminDashboardHome({
 
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-light/80 truncate">
-                    {appt.service_id ?? "—"}
+                    {appt.service_id ?? "N/A"}
                   </p>
                   <p className="text-[11px] text-light/35 tabular-nums">
                     {fmtTime(appt.time_slot)} · {fmtDate(appt.booking_date)}

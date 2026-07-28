@@ -2,11 +2,17 @@
 
 namespace App\Models;
 
+use Database\Factories\AppointmentFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Appointment extends Model
 {
+    /** @use HasFactory<AppointmentFactory> */
+    use HasFactory;
+
     public const SOURCE_WEB = 'web';
 
     public const SOURCE_MANUAL = 'manual';
@@ -22,22 +28,31 @@ class Appointment extends Model
     protected $keyType = 'string';
 
     protected $fillable = [
-        'id', 'service_id', 'service_name_json', 'services_snapshot_json',
-        'booking_date', 'time_slot', 'confirmation_code', 'source', 'status', 'created_at',
+        'id', 'tenant_id', 'branch_id', 'starts_at', 'ends_at',
+        'confirmation_code', 'source', 'status', 'created_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'service_name_json' => 'array',
-            'services_snapshot_json' => 'array',
-            'booking_date' => 'date',
+            'starts_at' => 'datetime',
+            'ends_at' => 'datetime',
             'created_at' => 'datetime',
         ];
     }
 
-    public function service(): BelongsTo
+    public function tenant(): BelongsTo
     {
-        return $this->belongsTo(Service::class);
+        return $this->belongsTo(Tenant::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    public function appointmentServices(): HasMany
+    {
+        return $this->hasMany(AppointmentService::class)->orderBy('sort_order');
     }
 }

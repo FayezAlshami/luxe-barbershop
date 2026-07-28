@@ -1,31 +1,42 @@
 "use client";
 
 import { useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { LoginForm } from "@/components/admin/LoginForm";
 import { getAdminToken } from "@/lib/admin/auth-storage";
-import { defaultLocale } from "@/lib/i18n/config";
-import type { Dictionary } from "@/types";
+import type { SiteText } from "@/types";
 
 export function AdminLoginPage({
   login,
 }: {
-  login: Dictionary["admin"]["login"];
+  login: SiteText["admin"]["login"];
 }) {
-  const params = useParams();
   const router = useRouter();
-  const locale =
-    typeof params?.locale === "string" ? params.locale : defaultLocale;
 
   useEffect(() => {
     if (getAdminToken()) {
-      router.replace(`/${locale}/admin/dashboard`);
+      router.replace("/admin/dashboard");
     }
-  }, [locale, router]);
+  }, [router]);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-primary-dark px-4 py-10">
-      <LoginForm login={login} />
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-primary-dark px-4 py-8 sm:px-6 sm:py-12">
+      <div
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(198,167,106,0.14),transparent_55%)]"
+        aria-hidden
+      />
+      <div
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_50%_40%_at_50%_100%,rgba(198,167,106,0.07),transparent_60%)]"
+        aria-hidden
+      />
+      <div
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[min(520px,70vw)] w-[min(520px,70vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold/[0.06] blur-[100px]"
+        aria-hidden
+      />
+
+      <div className="relative z-10 w-full max-w-[440px]">
+        <LoginForm login={login} />
+      </div>
     </div>
   );
 }

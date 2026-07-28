@@ -12,7 +12,6 @@ type AdminBookingToastProps = {
   body: string;
   viewAppointmentsLabel: string;
   dismissLabel: string;
-  rtl: boolean;
   onDismiss: () => void;
 };
 
@@ -23,7 +22,6 @@ export function AdminBookingToast({
   body,
   viewAppointmentsLabel,
   dismissLabel,
-  rtl,
   onDismiss,
 }: AdminBookingToastProps) {
   return (
@@ -37,20 +35,14 @@ export function AdminBookingToast({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 16, scale: 0.96 }}
           transition={{ type: "spring", stiffness: 320, damping: 28 }}
-          className={`pointer-events-auto fixed z-[200] w-[min(100vw-1.5rem,22rem)] ${
-            rtl ? "bottom-6 left-4 sm:left-6" : "bottom-6 right-4 sm:right-6"
-          }`}
+          className="pointer-events-auto fixed bottom-6 right-4 z-[200] w-[min(100vw-1.5rem,22rem)] sm:right-6"
         >
-          <div
-            className={`relative overflow-hidden rounded-lg border border-gold/35 bg-gradient-to-br from-[#141210] via-[#0d0d0d] to-[#0a0a0a] shadow-[0_8px_40px_rgba(0,0,0,0.55),0_0_0_1px_rgba(198,167,106,0.12),inset_0_1px_0_rgba(198,167,106,0.08)] ${rtl ? "text-end" : ""}`}
-          >
+          <div className="relative overflow-hidden rounded-lg border border-gold/35 bg-gradient-to-br from-[#141210] via-[#0d0d0d] to-[#0a0a0a] shadow-[0_8px_40px_rgba(0,0,0,0.55),0_0_0_1px_rgba(198,167,106,0.12),inset_0_1px_0_rgba(198,167,106,0.08)]">
             <div
               className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-gold/[0.07] blur-2xl"
               aria-hidden
             />
-            <div
-              className={`flex items-start gap-3 p-4 ${rtl ? "flex-row-reverse" : ""}`}
-            >
+            <div className="flex items-start gap-3 p-4">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-gold/10 text-gold shadow-[0_0_20px_rgba(198,167,106,0.15)]">
                 <Bell className="h-5 w-5" strokeWidth={2} aria-hidden />
               </div>
@@ -59,9 +51,7 @@ export function AdminBookingToast({
                   {title}
                 </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-light/75">{body}</p>
-                <div
-                  className={`mt-3 flex flex-wrap items-center gap-2 ${rtl ? "flex-row-reverse justify-end" : ""}`}
-                >
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   <Link
                     href={appointmentsHref}
                     onClick={onDismiss}

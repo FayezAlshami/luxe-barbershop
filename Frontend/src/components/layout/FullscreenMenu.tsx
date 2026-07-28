@@ -7,17 +7,17 @@ import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Scissors, ArrowUpRight } from "lucide-react";
 import { getInstanceSocialLinks } from "@/lib/social";
+import { fetchPublicBranchesClient, resolvePublicBranches } from "@/lib/api/branches-public";
 import { InstagramIcon, TikTokIcon, FacebookIcon } from "./SocialIcons";
 import { HomeLogoLink } from "@/components/layout/HomeLogoLink";
 import { useSiteBrandWordmark } from "@/lib/site-logo-client";
 import type { SiteSettings } from "@/lib/api/site-settings";
-import type { Locale, Dictionary } from "@/types";
+import type { SiteText } from "@/types";
 
 interface FullscreenMenuProps {
   open: boolean;
   onClose: () => void;
-  locale: Locale;
-  dict: Dictionary;
+  nav: SiteText["nav"];
   siteSettings?: SiteSettings | null;
 }
 
@@ -87,30 +87,37 @@ const imageVariants = {
   },
 };
 
-export function FullscreenMenu({ open, onClose, locale, dict, siteSettings }: FullscreenMenuProps) {
+export function FullscreenMenu({ open, onClose, nav, siteSettings }: FullscreenMenuProps) {
   const pathname = usePathname();
   const brandWord = useSiteBrandWordmark(siteSettings);
-  const social = getInstanceSocialLinks(siteSettings);
+  const [branchList, setBranchList] = useState(() => resolvePublicBranches(null));
+
+  useEffect(() => {
+    void fetchPublicBranchesClient().then((data) => {
+      if (data?.length) setBranchList(resolvePublicBranches(data));
+    });
+  }, []);
+
+  const social = getInstanceSocialLinks(branchList);
 
   const navLinks = [
-    { key: "home", href: `/${locale}`, label: dict.nav.home },
-    { key: "services", href: `/${locale}/services`, label: dict.nav.services },
-    { key: "gallery", href: `/${locale}/gallery`, label: dict.nav.gallery },
-    { key: "about", href: `/${locale}/about`, label: dict.nav.about },
-    { key: "contact", href: `/${locale}/contact`, label: dict.nav.contact },
+    { key: "home", href: "/", label: nav.home },
+    { key: "services", href: "/services", label: nav.services },
+    { key: "gallery", href: "/gallery", label: nav.gallery },
+    { key: "about", href: "/about", label: nav.about },
+    { key: "contact", href: "/contact", label: nav.contact },
   ];
 
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
   const currentNavKey = useMemo(() => {
-    const base = `/${locale}`;
-    if (pathname === base || pathname === `${base}/`) return "home";
-    if (pathname.startsWith(`${base}/services`)) return "services";
-    if (pathname.startsWith(`${base}/gallery`)) return "gallery";
-    if (pathname.startsWith(`${base}/about`)) return "about";
-    if (pathname.startsWith(`${base}/contact`)) return "contact";
+    if (pathname === "/" || pathname === "") return "home";
+    if (pathname.startsWith("/services")) return "services";
+    if (pathname.startsWith("/gallery")) return "gallery";
+    if (pathname.startsWith("/about")) return "about";
+    if (pathname.startsWith("/contact")) return "contact";
     return "home";
-  }, [locale, pathname]);
+  }, [pathname]);
 
   const previewKey = hoveredKey ?? currentNavKey;
 
@@ -152,7 +159,6 @@ export function FullscreenMenu({ open, onClose, locale, dict, siteSettings }: Fu
             {/* Header bar */}
             <div className="flex items-center justify-between px-6 sm:px-10 lg:px-16 h-20">
               <HomeLogoLink
-                locale={locale}
                 onAfterClick={onClose}
                 className="flex items-center gap-2 group"
               >
@@ -336,12 +342,12 @@ export function FullscreenMenu({ open, onClose, locale, dict, siteSettings }: Fu
               animate={{ opacity: 1, y: 0, transition: { delay: 0.55, duration: 0.5 } }}
               exit={{ opacity: 0, y: 20, transition: { duration: 0.2 } }}
             >
-              <Link href={`/${locale}#booking`} onClick={onClose} className="block">
+              <Link href="/#booking" onClick={onClose} className="block">
                 <button
                   type="button"
                   className="w-full py-4 bg-gold text-primary-dark font-heading font-bold text-sm sm:text-base tracking-[0.2em] uppercase transition-all duration-300 hover:bg-gold-light menu-book-glow"
                 >
-                  {dict.nav.bookNow}
+                  {nav.bookNow}
                 </button>
               </Link>
             </motion.div>

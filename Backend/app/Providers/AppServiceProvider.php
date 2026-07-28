@@ -2,9 +2,7 @@
 
 namespace App\Providers;
 
-use App\Services\BookingService;
-use App\Services\BranchScheduleService;
-use App\Services\ClosedDayService;
+use App\Services\TenantContext;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -14,16 +12,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(BranchScheduleService::class, function () {
-            return new BranchScheduleService(config('barber.instance_branch_id'));
-        });
-
-        $this->app->singleton(BookingService::class, function ($app) {
-            return new BookingService(
-                $app->make(BranchScheduleService::class),
-                $app->make(ClosedDayService::class),
-            );
-        });
+        $this->app->singleton(TenantContext::class);
     }
 
     public function boot(): void
